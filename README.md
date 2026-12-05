@@ -1,0 +1,62 @@
+# Study Duel
+
+A two-person Pomodoro study competition. Installable web app (phone and laptop), Supabase backend,
+live scoreboard, server-side scoring and anti-cheating check-ins.
+
+## Setup (about 15 minutes, once)
+
+### 1. Supabase (database + logins)
+1. supabase.com → **New project** (free plan, region West US). Save the database password somewhere.
+2. **SQL Editor → New query** → paste all of [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
+   It should end with "Success. No rows returned".
+3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email" (so sign-up works
+   instantly, without email links that open in the wrong browser on iPhone).
+4. **Project Settings → API**: copy the **Project URL** and the **anon public** key into
+   `src/config.js` (or set them as `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on Vercel).
+   Never use the `service_role` key in this app.
+
+### 2. Vercel (hosting)
+vercel.com → sign in with GitHub → **Add New → Project** → import this repo → **Deploy**.
+Vite is detected automatically. Every push to `main` redeploys.
+
+### 3. Each player
+Open the Vercel URL → **Create account** (email + password) → pick a display name →
+install it: iPhone Safari *Share → Add to Home Screen*; Android/desktop Chrome *Install app*.
+Sign in on every device you'll study on. Allow notifications in **Settings** on laptops.
+
+### 4. Lock it
+Once you have both signed up: **Authentication → Sign In / Providers → "Allow new users to sign up" → off**,
+so nobody else can join the scoreboard.
+
+## Rules (what the server counts)
+- One credited minute per minute of **running focus time** that reaches the server
+  (a "heartbeat"). Breaks and paused time count nothing. At most one heartbeat per 50 s per
+  person, across all their devices.
+- One or two random **"Still studying?"** check-ins per focus block. No answer within 90 s pauses
+  the block and voids that block's minutes since the last answered check-in.
+- A focus block counts only if it earns **≥ 10 minutes**. **Daily cap 14 h.** Days are Pacific time,
+  and a block counts on the day it started.
+- Every action is an append-only event stamped by the server's clock: nothing can be edited or
+  deleted, by anyone. Both players see each other's full history, with flags for missed check-ins,
+  blocks without check-ins, and suspiciously instant answers.
+- Keep the app **open on screen** during focus. Phones suspend background web apps, and a
+  suspended app sends no heartbeats (the app holds a screen wake lock to help).
+
+## Change the competition
+`src/config.js`: `COMPETITION.start` / `end` (inclusive dates), title, stakes. Push to redeploy.
+
+## Develop
+```
+npm install
+npm test        # timer state machine tests
+npm run dev     # http://localhost:5173
+```
+`supabase/schema.sql` is safe to re-run: it recreates the views, trigger and policies and keeps data.
+
+## How it works
+- `src/timer.js`: the Pomodoro state machine (pure, unit-tested). Time comes from timestamps, so
+  throttled background tabs don't drift.
+- `src/useTimer.js`: runs it from a Web Worker tick, sends events in order, wake lock, sounds.
+- `src/useDuel.js`: scores, live status and history, refreshed on every event via Supabase Realtime.
+- `supabase/schema.sql`: tables, the insert-only guard trigger, row-level security, and the
+  scoring views (`credited_heartbeats` → `block_summary` → `daily_scores`, plus `latest_status`).

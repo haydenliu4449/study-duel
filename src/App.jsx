@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import { supabase, configured } from './supabase.js';
+import { COMPETITION } from './config.js';
+import { useTimer, useSettings } from './useTimer.js';
+import { useDuel } from './useDuel.js';
+import Auth from './components/Auth.jsx';
+import NameSetup from './components/NameSetup.jsx';
+import TimerPanel, { CheckinModal } from './components/TimerPanel.jsx';
+import Scoreboard from './components/Scoreboard.jsx';
+import History from './components/History.jsx';
+import Settings from './components/Settings.jsx';
+
+export default function App() {
+  const [session, setSession] = useState(undefined);
+  useEffect(() => {
+    if (!configured) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (!configured) return <div className="card auth"><h1>Study Duel</h1><p>Supabase isn’t configured yet: set the URL and anon key in <code>src/config.js</code>.</p></div>;
+  if (session === undefined) return <div className="card auth muted">Loading…</div>;
+  if (!session) return <Auth />;
+  return <Signedin key={session.user.id} userId={session.user.id} />;
+}
+
+function Signedin({ userId }) {
+  const duel = useDuel();
+  const [settings, setSettings] = useSettings();
+  const timer = useTimer(userId, settings);
+  const [tab, setTab] = useState('timer');
+  const [named, setNamed] = useState(false);
+
+  const hasProfile = named || duel.profiles.some((p) => p.id === userId);
+  if (duel.loaded && !hasProfile) return <NameSetup userId={userId} onDone={() => { setNamed(true); duel.refresh(); }} />;
+
+  const daysLeft = Math.max(0, Math.ceil((new Date(`${COMPETITION.end}T23:59:59-08:00`) - timer.now) / 86400000));
+  return (
+    <div className="app">
+      <header>
+        <div>
+          <h1>{COMPETITION.title}</h1>
+          <div className="muted small">{COMPETITION.stakes} · {daysLeft} day{daysLeft === 1 ? '' : 's'} left</div>
+        </div>
+      </header>
+      {duel.error && <p className="note">Database: {duel.error}</p>}
+      <nav className="tabs">
+        {[['timer', 'Timer'], ['history', 'History'], ['settings', 'Settings']].map(([k, l]) => (
+          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </nav>
+      {tab === 'timer' && <TimerPanel timer={timer} settings={settings} />}
+      {tab === 'timer' && <Scoreboard duel={duel} me={userId} now={timer.now} />}
+      <CheckinModal timer={timer} />
+      {tab === 'history' && <History duel={duel} me={userId} />}
+      {tab === 'settings' && <Settings settings={settings} setSettings={setSettings} timerIdle={timer.state.status === 'idle'} />}
+    </div>
+  );
+}
