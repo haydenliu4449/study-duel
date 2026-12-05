@@ -47,7 +47,16 @@ export function useTimer(userId, settings) {
   if (!outbox.current) {
     outbox.current = createOutbox({
       key: `sd-outbox-${userId}`,
-      insert: (e) => supabase.from('events').insert({ ...e, user_id: userId }).select('received_at'),
+      insert: async (e) => {
+        const row = { ...e, user_id: userId };
+        const res = await supabase.from('events').insert(row).select('received_at');
+        // A database that hasn't had the latest schema.sql run lacks received_at: save the event
+        // the older way instead of losing it.
+        if (res.error && /received_at/.test(res.error.message || '')) {
+          return supabase.from('events').insert(row);
+        }
+        return res;
+      },
       onChange: setSync,
     });
   }

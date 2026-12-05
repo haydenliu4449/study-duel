@@ -29,11 +29,11 @@ export default function App() {
 }
 
 function Signedin({ userId }) {
-  const duel = useDuel();
-  const [settings, setSettings] = useSettings();
-  const timer = useTimer(userId, settings);
   const over = todayPacific() > COMPETITION.end;
   const [tab, setTab] = useState(over ? 'results' : 'timer');
+  const duel = useDuel({ withBlocks: tab === 'history' });
+  const [settings, setSettings] = useSettings();
+  const timer = useTimer(userId, settings);
   const [named, setNamed] = useState(false);
 
   const hasProfile = named || duel.profiles.some((p) => p.id === userId);

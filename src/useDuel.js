@@ -3,31 +3,43 @@ import { supabase } from './supabase.js';
 import { COMPETITION } from './config.js';
 
 // Everything both players see: names, daily scores, live status, block history.
-// Refetches when either player inserts an event (Supabase Realtime), and every 30 s.
-export function useDuel() {
+// Refetches when either player inserts an event (Supabase Realtime), and every 30 s, but only
+// while the app is on screen (a hidden app catches up when shown). The block history, the only
+// large download, is fetched only while the History tab is open. This keeps data transfer far
+// inside Supabase's free 5 GB/month.
+const BLOCK_COLUMNS = 'user_id,block_id,started_at,label,heartbeats,pauses,late_minutes,credited_minutes,flags';
+
+export function useDuel({ withBlocks = false } = {}) {
   const [data, setData] = useState({ profiles: [], scores: [], status: [], blocks: [], loaded: false });
   const [error, setError] = useState(null);
   const timer = useRef(null);
+  const withBlocksRef = useRef(withBlocks);
+  withBlocksRef.current = withBlocks;
 
   const refresh = useCallback(async () => {
+    const blocks = withBlocksRef.current;
     const [p, s, st, b] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
-      supabase.from('daily_scores').select('*')
+      supabase.from('daily_scores').select('user_id,day,minutes,blocks')
         .gte('day', COMPETITION.start).lte('day', COMPETITION.end),
       supabase.from('latest_status').select('*'),
-      supabase.from('block_summary').select('*')
-        .order('started_at', { ascending: false }).limit(150),
+      blocks
+        ? supabase.from('block_summary').select(BLOCK_COLUMNS)
+          .order('started_at', { ascending: false }).limit(100)
+        : Promise.resolve({ data: null, error: null }),
     ]);
     const err = p.error || s.error || st.error || b.error;
     setError(err ? err.message : null);
     if (!err) {
-      setData({ profiles: p.data, scores: s.data, status: st.data, blocks: b.data, loaded: true });
+      setData((d) => ({ profiles: p.data, scores: s.data, status: st.data, blocks: b.data ?? d.blocks, loaded: true }));
     }
   }, []);
 
   useEffect(() => {
+    const visible = () => document.visibilityState === 'visible';
     refresh();
     const soon = () => {
+      if (!visible()) return;
       clearTimeout(timer.current);
       timer.current = setTimeout(refresh, 1500);
     };
@@ -36,8 +48,8 @@ export function useDuel() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, soon)
       .subscribe();
-    const id = setInterval(refresh, 30_000);
-    const onVisible = () => document.visibilityState === 'visible' && refresh();
+    const id = setInterval(() => visible() && refresh(), 30_000);
+    const onVisible = () => visible() && refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(id);
@@ -46,6 +58,9 @@ export function useDuel() {
       supabase.removeChannel(channel);
     };
   }, [refresh]);
+
+  // Opening the History tab fetches the history right away.
+  useEffect(() => { if (withBlocks) refresh(); }, [withBlocks, refresh]);
 
   return { ...data, error, refresh };
 }

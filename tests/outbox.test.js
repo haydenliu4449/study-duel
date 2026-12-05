@@ -73,3 +73,12 @@ test('clock offset learned from the server is applied to new events', async () =
   await ob.add([{ type: 'resume' }]);
   assert.equal(sent[1].data.queued_at, t + 5_000);
 });
+
+test('insert errors that are not network errors never block or loop the queue', async () => {
+  let calls = 0;
+  const insert = async () => { calls += 1; return { error: { code: '42703', message: 'column events.received_at does not exist' }, status: 400 }; };
+  const ob = createOutbox({ key: 'q', insert, storage: mem(), now: () => 0 });
+  await ob.add([{ type: 'heartbeat' }, { type: 'heartbeat' }]);
+  assert.equal(calls, 2);
+  assert.equal(ob.pending, 0);
+});
