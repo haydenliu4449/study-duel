@@ -9,6 +9,8 @@ create table if not exists public.profiles (
   display_name text not null check (char_length(display_name) between 1 and 30),
   created_at   timestamptz not null default now()
 );
+alter table public.profiles add column if not exists color text
+  check (color ~ '^#[0-9a-fA-F]{6}$');
 
 -- Every timer action is one row. Rows can be added, never changed or deleted.
 create table if not exists public.events (

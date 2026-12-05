@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fmtMinutes } from '../timer.js';
+import { playerColor } from '../colors.js';
 
 export default function History({ duel, me }) {
   const [who, setWho] = useState('all');
@@ -17,7 +18,7 @@ export default function History({ duel, me }) {
         {rows.map((b) => (
           <li key={b.block_id}>
             <div className="row1">
-              <strong>{name(b.user_id)}</strong>
+              <strong style={{ color: playerColor(duel.profiles, b.user_id) }}>{name(b.user_id)}</strong>
               <span className="muted">{new Date(b.started_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               <span className="credit">{fmtMinutes(b.credited_minutes)}</span>
             </div>

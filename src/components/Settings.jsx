@@ -1,8 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { supabase } from '../supabase.js';
 import { enableNotifications } from '../alerts.js';
+import { PRESETS, playerColor } from '../colors.js';
 
-export default function Settings({ settings, setSettings, timerIdle }) {
+export default function Settings({ settings, setSettings, timerIdle, duel, userId }) {
+  const current = playerColor(duel.profiles, userId);
+  const [colorErr, setColorErr] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const debounce = useRef(null);
+  async function setColor(color) {
+    const { error } = await supabase.from('profiles').update({ color }).eq('id', userId);
+    setColorErr(error ? (/color/.test(error.message) ? 'Run the color update in Supabase first (see README).' : error.message) : null);
+    duel.refresh();
+  }
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const num = (k, min, max) => (
     <label>{
@@ -14,6 +24,22 @@ export default function Settings({ settings, setSettings, timerIdle }) {
   );
   return (
     <div className="card settings">
+      <h3 style={{ marginTop: 0 }}>Your color</h3>
+      <p className="muted small">Shown on both of your devices: your scoreboard card, chart bars, history and timer.</p>
+      <div className="swatches">
+        {PRESETS.map((c) => (
+          <button key={c} aria-label={c} className={`swatch ${c.toLowerCase() === current.toLowerCase() ? 'on' : ''}`}
+            style={{ background: c }} onClick={() => setColor(c)} />
+        ))}
+        <input type="color" value={draft || current} title="Custom color" onChange={(e) => {
+          const c = e.target.value;
+          setDraft(c);
+          clearTimeout(debounce.current);
+          debounce.current = setTimeout(() => { setColor(c).then(() => setDraft(null)); }, 500);
+        }} />
+      </div>
+      {colorErr && <p className="note">{colorErr}</p>}
+      <h3>Timer</h3>
       {!timerIdle && <p className="muted small">Durations can be changed between blocks.</p>}
       {num('focusMin', 10, 90)}
       {num('shortBreakMin', 1, 30)}

@@ -11,7 +11,7 @@ export function useDuel() {
 
   const refresh = useCallback(async () => {
     const [p, s, st, b] = await Promise.all([
-      supabase.from('profiles').select('id, display_name').order('created_at'),
+      supabase.from('profiles').select('*').order('created_at'),
       supabase.from('daily_scores').select('*')
         .gte('day', COMPETITION.start).lte('day', COMPETITION.end),
       supabase.from('latest_status').select('*'),

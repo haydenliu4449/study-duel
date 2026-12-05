@@ -9,6 +9,7 @@ import TimerPanel, { CheckinModal } from './components/TimerPanel.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import History from './components/History.jsx';
 import Settings from './components/Settings.jsx';
+import { playerColor, textOn } from './colors.js';
 
 export default function App() {
   const [session, setSession] = useState(undefined);
@@ -36,8 +37,9 @@ function Signedin({ userId }) {
   if (duel.loaded && !hasProfile) return <NameSetup userId={userId} onDone={() => { setNamed(true); duel.refresh(); }} />;
 
   const daysLeft = Math.max(0, Math.ceil((new Date(`${COMPETITION.end}T23:59:59-08:00`) - timer.now) / 86400000));
+  const mine = playerColor(duel.profiles, userId);
   return (
-    <div className="app">
+    <div className="app" style={{ '--focus': mine, '--on-focus': textOn(mine) }}>
       <header>
         <div>
           <h1>{COMPETITION.title}</h1>
@@ -54,7 +56,7 @@ function Signedin({ userId }) {
       {tab === 'timer' && <Scoreboard duel={duel} me={userId} now={timer.now} />}
       <CheckinModal timer={timer} />
       {tab === 'history' && <History duel={duel} me={userId} />}
-      {tab === 'settings' && <Settings settings={settings} setSettings={setSettings} timerIdle={timer.state.status === 'idle'} />}
+      {tab === 'settings' && <Settings settings={settings} setSettings={setSettings} timerIdle={timer.state.status === 'idle'} duel={duel} userId={userId} />}
     </div>
   );
 }

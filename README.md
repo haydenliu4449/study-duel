@@ -44,6 +44,13 @@ so nobody else can join the scoreboard.
 - Keep the app **open on screen** during focus. Phones suspend background web apps, and a
   suspended app sends no heartbeats (the app holds a screen wake lock to help).
 
+## Updating an existing database
+Re-run all of `supabase/schema.sql` in the SQL Editor after pulling changes to it (it keeps your
+data). The per-player color needs at least:
+```sql
+alter table public.profiles add column if not exists color text check (color ~ '^#[0-9a-fA-F]{6}$');
+```
+
 ## Change the competition
 `src/config.js`: `COMPETITION.start` / `end` (inclusive dates), title, stakes. Push to redeploy.
 

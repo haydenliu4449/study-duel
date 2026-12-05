@@ -6,8 +6,7 @@
   --muted: #9097a6;
   --focus: #ff6b4a;
   --break: #4ac0ff;
-  --p0: #ff6b4a;
-  --p1: #b98cff;
+  --on-focus: #ffffff;
   --ok: #4ade80;
   --warn: #fbbf24;
   color-scheme: dark;
@@ -31,7 +30,7 @@ input, button { font: inherit; color: inherit; }
 input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; }
 button { background: #2a2e39; border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; cursor: pointer; }
 button:hover { filter: brightness(1.15); }
-button.primary { background: var(--focus); border-color: var(--focus); color: #fff; font-weight: 600; }
+button.primary { background: var(--focus); border-color: var(--focus); color: var(--on-focus); font-weight: 600; }
 .is-break button.primary { background: var(--break); border-color: var(--break); color: #08131a; }
 button.big { padding: 14px 26px; font-size: 1.1rem; }
 button.link { background: none; border: none; color: var(--muted); padding: 0; text-decoration: underline; }
@@ -55,8 +54,7 @@ button:disabled { opacity: 0.5; }
 
 .banner { text-align: center; font-weight: 700; font-size: 1.1rem; margin-bottom: 12px; }
 .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.player { border-radius: 10px; padding: 10px; background: var(--bg); border-top: 3px solid var(--p0); }
-.player.p1 { border-top-color: var(--p1); }
+.player { border-radius: 10px; padding: 10px; background: var(--bg); border-top: 3px solid var(--pc); }
 .player .name { font-weight: 600; }
 .player .total { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .status { font-size: 0.82rem; margin-top: 6px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
@@ -70,8 +68,7 @@ button:disabled { opacity: 0.5; }
 .chart { display: flex; gap: 4px; height: 120px; margin-top: 16px; align-items: stretch; }
 .chart .day { flex: 1; display: flex; flex-direction: column; }
 .chart .bars { flex: 1; display: flex; gap: 2px; align-items: flex-end; }
-.chart .b { flex: 1; background: var(--p0); border-radius: 3px 3px 0 0; min-height: 1px; }
-.chart .b.p1 { background: var(--p1); }
+.chart .b { flex: 1; background: var(--pc); border-radius: 3px 3px 0 0; min-height: 1px; }
 .chart .dlabel { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .chart .today .dlabel { color: var(--text); font-weight: 700; }
 
@@ -88,6 +85,11 @@ button:disabled { opacity: 0.5; }
 .settings label.check input { width: auto; }
 .rules { padding-left: 18px; color: var(--muted); }
 .rules li { margin-bottom: 4px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; padding: 0; border: 2px solid transparent; }
+.swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.swatches input[type='color'] { width: 44px; height: 34px; padding: 2px; cursor: pointer; }
+.player .name .chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); margin-right: 6px; }
 
 .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; z-index: 10; }
 .modal { background: var(--card); border: 2px solid var(--focus); border-radius: 16px; padding: 28px; text-align: center; width: min(90vw, 340px); }

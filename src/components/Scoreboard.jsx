@@ -1,5 +1,6 @@
 import { describeStatus, todayPacific, daysOfCompetition } from '../useDuel.js';
 import { fmtMinutes } from '../timer.js';
+import { playerColor } from '../colors.js';
 
 export default function Scoreboard({ duel, me, now }) {
   const today = todayPacific();
@@ -26,8 +27,8 @@ export default function Scoreboard({ duel, me, now }) {
         {players.map((p, i) => {
           const st = describeStatus(duel.status.find((s) => s.user_id === p.id), now);
           return (
-            <div key={p.id} className={`player p${i}`}>
-              <div className="name">{p.id === me ? `${p.display_name} (you)` : p.display_name}</div>
+            <div key={p.id} className="player" style={{ '--pc': playerColor(duel.profiles, p.id) }}>
+              <div className="name"><span className="chip" />{p.id === me ? `${p.display_name} (you)` : p.display_name}</div>
               <div className="total">{fmtMinutes(totals[i])}</div>
               <div className="muted small">today {fmtMinutes(sum(p.id, (s) => s.day === today))}</div>
               <div className={`status ${st.kind || ''}`}><span className={st.live ? 'dot live' : 'dot'} />{st.text}</div>
@@ -39,9 +40,9 @@ export default function Scoreboard({ duel, me, now }) {
         {days.map((d) => (
           <div key={d} className={`day ${d === today ? 'today' : ''}`}>
             <div className="bars">
-              {players.map((p, i) => {
+              {players.map((p) => {
                 const m = duel.scores.find((s) => s.user_id === p.id && s.day === d)?.minutes || 0;
-                return <div key={p.id} className={`b p${i}`} style={{ height: `${(100 * m) / maxDay}%` }} title={`${p.display_name}: ${fmtMinutes(m)}`} />;
+                return <div key={p.id} className="b" style={{ height: `${(100 * m) / maxDay}%`, '--pc': playerColor(duel.profiles, p.id) }} title={`${p.display_name}: ${fmtMinutes(m)}`} />;
               })}
             </div>
             <div className="dlabel">{new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' })}</div>
