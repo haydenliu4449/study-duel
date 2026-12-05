@@ -108,7 +108,7 @@ create policy "events insert own" on public.events for insert to authenticated w
 -- Rules: a focus minute counts only if its heartbeat reached the server. A missed check-in
 -- (no "I'm here" within 100 s of the prompt, by the server's clock) voids every minute of that
 -- block from the last answered check-in (or the block's start) up to the prompt + 100 s.
--- A focus block counts only if it earned at least 10 minutes. Daily cap 14 h (840 min).
+-- A focus block counts only if it earned at least 10 minutes. No daily cap.
 -- Days are Pacific time.
 drop view if exists public.leaderboard, public.daily_scores, public.block_summary,
                     public.credited_heartbeats, public.latest_status cascade;
@@ -163,8 +163,7 @@ from b left join c using (block_id);
 
 create view public.daily_scores with (security_invoker = true) as
 select user_id, day,
-       least(sum(credited_minutes), 840)::int as minutes,
-       sum(credited_minutes)::int as uncapped_minutes,
+       sum(credited_minutes)::int as minutes,
        count(*) filter (where credited_minutes > 0)::int as blocks
 from public.block_summary
 group by user_id, day;

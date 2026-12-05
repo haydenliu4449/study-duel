@@ -34,7 +34,7 @@ so nobody else can join the scoreboard.
 - One credited minute per minute of **running focus time** that reaches the server
   (a "heartbeat"). Breaks and paused time count nothing. At most one heartbeat per 50 s per
   person, across all their devices.
-- A focus block counts only if it earns **≥ 10 minutes**. **Daily cap 14 h.** Days are Pacific time,
+- A focus block counts only if it earns **≥ 10 minutes**. No daily cap. Days are Pacific time,
   and a block counts on the day it started.
 - **Offline buffer:** without internet the app keeps timing and saves its updates on the device;
   they sync when it's back online and are credited at the time they happened, if that was within
