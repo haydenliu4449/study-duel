@@ -49,6 +49,15 @@ drop trigger if exists events_guard on public.events;
 create trigger events_guard before insert on public.events
   for each row execute function public.events_guard();
 
+-- ---------------------------------------------------------------- table access
+-- Newer Supabase projects grant nothing on new tables by default, so grant exactly what the app
+-- uses. Row-level security below still limits every row; there is deliberately no update or
+-- delete on events.
+grant usage on schema public to authenticated;
+revoke all on public.profiles, public.events from anon;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.events to authenticated;
+
 -- ---------------------------------------------------------------- row-level security
 alter table public.profiles enable row level security;
 alter table public.events   enable row level security;
