@@ -11,9 +11,11 @@ live scoreboard, server-side scoring and anti-cheating check-ins.
    It should end with "Success. No rows returned".
 3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email" (so sign-up works
    instantly, without email links that open in the wrong browser on iPhone).
-4. **Project Settings → API**: copy the **Project URL** and the **anon public** key into
+4. Copy the **Project URL** (`https://<project-id>.supabase.co`, under **Connect** or
+   **Project Settings → Data API**) and the **publishable** key (`sb_publishable_…`, Project
+   Settings → API Keys; older projects call it the anon key) into
    `src/config.js` (or set them as `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on Vercel).
-   Never use the `service_role` key in this app.
+   Never use a secret / `service_role` key in this app.
 
 ### 2. Vercel (hosting)
 vercel.com → sign in with GitHub → **Add New → Project** → import this repo → **Deploy**.
