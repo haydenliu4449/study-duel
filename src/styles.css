@@ -93,3 +93,17 @@ button:disabled { opacity: 0.5; }
 
 .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; z-index: 10; }
 .modal { background: var(--card); border: 2px solid var(--focus); border-radius: 16px; padding: 28px; text-align: center; width: min(90vw, 340px); }
+
+.chart .crown { height: 18px; text-align: center; font-size: 0.8rem; line-height: 18px; }
+.center { text-align: center; }
+.results .winner { text-align: center; margin: 14px 0 18px; }
+.results .winner .trophy { font-size: 3.2rem; line-height: 1; margin-bottom: 6px; }
+.results .winner h2 { font-size: 1.6rem; margin: 0 0 4px; }
+.results .winner .pc { color: var(--pc); }
+.results .winner p { margin: 4px 0; }
+.results .small-winner h2 { font-size: 1.2rem; }
+.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+.stats th:first-child, .stats td:first-child { text-align: left; }
+.stats td.won { font-weight: 700; }
+.ended { text-align: center; }

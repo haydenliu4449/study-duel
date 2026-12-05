@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
 import * as T from './timer.js';
 import { beep, notify } from './alerts.js';
+import { createOutbox } from './outbox.js';
 
 const load = (key, fallback) => {
   try {
@@ -36,32 +37,32 @@ export function useTimer(userId, settings) {
   const key = `sd-timer-${userId}`;
   const [state, setState] = useState(() => ({ ...T.newState(), ...load(key, {}) }));
   const [now, setNow] = useState(Date.now());
-  const [netError, setNetError] = useState(null);
+  const [sync, setSync] = useState({ pending: 0, offline: false, error: null });
   const stateRef = useRef(state);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
-  // Events go to the server one at a time, in order, so the server's timestamps keep that order.
-  const queue = useRef(Promise.resolve());
-  const send = useCallback((events) => {
-    for (const e of events) {
-      queue.current = queue.current.then(async () => {
-        const { error } = await supabase.from('events').insert({ ...e, user_id: userId });
-        setNetError(error ? error.message : null);
-      }).catch((err) => setNetError(String(err)));
-    }
-  }, [userId]);
+  // Events are saved on this device first and sent in order; offline they wait and retry.
+  const outbox = useRef(null);
+  if (!outbox.current) {
+    outbox.current = createOutbox({
+      key: `sd-outbox-${userId}`,
+      insert: (e) => supabase.from('events').insert({ ...e, user_id: userId }).select('received_at'),
+      onChange: setSync,
+    });
+  }
+  const send = useCallback((events) => { outbox.current.add(events); }, []);
+  useEffect(() => {
+    const retry = () => outbox.current.flush(true);
+    window.addEventListener('online', retry);
+    retry();
+    return () => window.removeEventListener('online', retry);
+  }, []);
 
   const signal = useCallback((signals) => {
     const s = settingsRef.current;
     for (const sig of signals) {
-      if (sig === 'checkin') {
-        if (s.sound) beep('checkin');
-        notify('Still studying?', 'Tap “I’m here” within 90 seconds or this block pauses.');
-      } else if (sig === 'missed') {
-        if (s.sound) beep('missed');
-        notify('Check-in missed', 'Your block was paused and the minutes since your last check-in won’t count.');
-      } else if (sig === 'focus_done') {
+      if (sig === 'focus_done') {
         if (s.sound) beep('done');
         notify('Focus block done', 'Break time.');
       } else if (sig === 'break_done') {
@@ -80,12 +81,13 @@ export function useTimer(userId, settings) {
     if (r.signals.length) signal(r.signals);
   }, [key, send, signal]);
 
-  // Tick: heartbeats, check-ins, phase changes.
+  // Tick: heartbeats and phase changes.
   useEffect(() => {
     const onTick = () => {
       const t = Date.now();
       setNow(t);
       apply((s) => T.tick(s, settingsRef.current, t));
+      outbox.current.flush();
     };
     onTick();
     const stop = makeTicker(onTick);
@@ -124,14 +126,13 @@ export function useTimer(userId, settings) {
   return {
     state,
     now,
-    netError,
+    sync,
     remainingMs: T.remaining(state, now),
     start: () => apply((s) => T.startNext(s, settingsRef.current, t())),
     pause: () => apply((s) => T.pause(s, t())),
     resume: () => apply((s) => T.resume(s, t())),
     endFocus: () => apply((s) => T.endFocus(s, t())),
     skipBreak: () => apply((s) => T.skipBreak(s, settingsRef.current, t())),
-    answer: () => apply((s) => T.answerCheckin(s, t())),
     setLabel: (label) => apply((s) => ({ state: { ...s, label }, events: [], signals: [] })),
   };
 }

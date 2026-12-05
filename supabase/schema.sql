@@ -30,18 +30,45 @@ create index if not exists events_user_ts on public.events (user_id, server_ts d
 create index if not exists events_block on public.events (block_id);
 create index if not exists events_ref on public.events (ref);
 
+-- Offline buffer: the app stores events while offline and sends them later. Each event carries
+-- data.queued_at (when it happened, in ms, on the server's clock as the app estimates it).
+alter table public.events add column if not exists delayed boolean not null default false;
+alter table public.events add column if not exists received_at timestamptz not null default now();
+
 -- ---------------------------------------------------------------- server-side guards
--- 1. The server's clock is the only clock: whatever server_ts the client sends is overwritten.
+-- 1. Time: an event is stamped with the server's clock when it arrives. An event that arrives
+--    more than 30 s after it happened (sent from the offline buffer) keeps its own time, but only
+--    up to 3 hours back, and is marked delayed = true, so both players can see it in History.
+--    A heartbeat older than 3 hours is dropped.
 -- 2. At most one heartbeat (= one credited minute) per person per 50 s, across all devices.
+-- 3. The user is always the signed-in user.
 create or replace function public.events_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  q timestamptz;
 begin
-  new.server_ts := now();
   new.user_id := auth.uid();
+  new.received_at := now();
+  new.server_ts := now();
+  new.delayed := false;
+  begin
+    q := to_timestamp((new.data->>'queued_at')::double precision / 1000.0);
+  exception when others then
+    q := null;
+  end;
+  if q is not null and q < now() - interval '30 seconds' then
+    if q >= now() - interval '3 hours' then
+      new.server_ts := q;
+      new.delayed := true;
+    elsif new.type = 'heartbeat' then
+      return null;
+    end if;
+  end if;
   if new.type = 'heartbeat' and exists (
        select 1 from public.events e
        where e.user_id = new.user_id and e.type = 'heartbeat'
-         and e.server_ts between now() - interval '50 seconds' and now()) then
+         and e.server_ts > new.server_ts - interval '50 seconds'
+         and e.server_ts < new.server_ts + interval '50 seconds') then
     return null;  -- silently dropped: no extra credit
   end if;
   return new;
@@ -114,6 +141,7 @@ with b as (
          count(*) filter (where e.type = 'checkin_prompt') as prompts,
          count(*) filter (where e.type = 'checkin_ok') as answered,
          count(*) filter (where e.type = 'pause') as pauses,
+         count(*) filter (where e.type = 'heartbeat' and e.delayed) as late_minutes,
          percentile_cont(0.5) within group (order by (e.data->>'reaction_ms')::numeric)
            filter (where e.type = 'checkin_ok') as median_reaction_ms
   from public.events e
@@ -128,9 +156,8 @@ select b.*,
        (b.started_at at time zone 'America/Los_Angeles')::date as day,
        array_remove(array[
          case when b.prompts > b.answered or coalesce(c.credited, 0) < b.heartbeats then 'missed check-in' end,
-         case when b.heartbeats >= 15 and b.prompts = 0 then 'no check-ins' end,
-         case when b.answered >= 2 and b.median_reaction_ms < 700 then 'instant answers' end,
-         case when b.heartbeats > 0 and coalesce(c.credited, 0) < 10 then 'under 10 min' end
+         case when b.heartbeats > 0 and coalesce(c.credited, 0) < 10 then 'under 10 min' end,
+         case when b.late_minutes > 0 then 'synced late' end
        ], null) as flags
 from b left join c using (block_id);
 

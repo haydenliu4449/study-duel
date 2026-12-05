@@ -23,9 +23,9 @@ export default function History({ duel, me }) {
               <span className="credit">{fmtMinutes(b.credited_minutes)}</span>
             </div>
             <div className="row2 muted small">
-              {b.label || 'no label'} · {b.heartbeats} min run · check-ins {b.answered}/{b.prompts}
-              {b.median_reaction_ms != null && ` (median ${(b.median_reaction_ms / 1000).toFixed(1)} s)`}
+              {b.label || 'no label'} · {b.heartbeats} min run
               {b.pauses > 0 && ` · ${b.pauses} pause${b.pauses > 1 ? 's' : ''}`}
+              {b.late_minutes > 0 && ` · ${b.late_minutes} min synced late`}
             </div>
             {b.flags?.length > 0 && <div className="flags">{b.flags.map((f) => <span key={f} className="flag">{f}</span>)}</div>}
           </li>

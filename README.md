@@ -1,7 +1,7 @@
 # Study Duel
 
 A two-person Pomodoro study competition. Installable web app (phone and laptop), Supabase backend,
-live scoreboard, server-side scoring and anti-cheating check-ins.
+live scoreboard, daily winners, final results, server-side scoring and an offline buffer.
 
 ## Setup (about 15 minutes, once)
 
@@ -34,19 +34,22 @@ so nobody else can join the scoreboard.
 - One credited minute per minute of **running focus time** that reaches the server
   (a "heartbeat"). Breaks and paused time count nothing. At most one heartbeat per 50 s per
   person, across all their devices.
-- One or two random **"Still studying?"** check-ins per focus block. No answer within 90 s pauses
-  the block and voids that block's minutes since the last answered check-in.
 - A focus block counts only if it earns **≥ 10 minutes**. **Daily cap 14 h.** Days are Pacific time,
   and a block counts on the day it started.
-- Every action is an append-only event stamped by the server's clock: nothing can be edited or
-  deleted, by anyone. Both players see each other's full history, with flags for missed check-ins,
-  blocks without check-ins, and suspiciously instant answers.
-- Keep the app **open on screen** during focus. Phones suspend background web apps, and a
-  suspended app sends no heartbeats (the app holds a screen wake lock to help).
+- **Offline buffer:** without internet the app keeps timing and saves its updates on the device;
+  they sync when it's back online and are credited at the time they happened, if that was within
+  the last 3 hours. Those minutes are marked "synced late" in History.
+- Every action is an append-only event: nothing can be edited or deleted, by anyone. Both players
+  see each other's full history.
+- **Daily winner:** whoever studied more on a finished (Pacific) day gets its crown 👑.
+- **Results tab:** live standings during the duel; the final result (winner, margin, days won,
+  best day, streaks) from the day after `COMPETITION.end`.
+- Keep the app **open on screen** during focus on phones and iPads; they suspend background web
+  apps, and a suspended app sends nothing. On a laptop the tab may be in the background.
 
 ## Updating an existing database
 Re-run all of `supabase/schema.sql` in the SQL Editor after pulling changes to it (it keeps your
-data). The per-player color needs at least:
+data). Re-running the whole file is the simple way. The per-player color alone needs:
 ```sql
 alter table public.profiles add column if not exists color text check (color ~ '^#[0-9a-fA-F]{6}$');
 ```

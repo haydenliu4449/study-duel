@@ -56,7 +56,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
       <h3>Rules</h3>
       <ul className="rules small">
         <li>Only focus time counts: one minute per minute the server receives from your running timer.</li>
-        <li>Once or twice per block you’ll be asked “Still studying?”. Miss it (90 s) and the block pauses, and the minutes since your last answered check-in in that block don’t count.</li>
+        <li>If you lose internet, keep going: minutes are saved on the device and sync when you’re back (up to 3 h late, marked “synced late”).</li>
         <li>A focus block counts only if it earns at least 10 minutes. Daily cap 14 h. Days are Pacific time.</li>
         <li>Nothing can be edited or deleted after the fact, and both of you can see every block.</li>
         <li>Keep the app open on screen during focus; a phone stops it in the background.</li>

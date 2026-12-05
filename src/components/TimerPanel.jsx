@@ -1,4 +1,4 @@
-import { fmt, PHASE_NAMES, CHECKIN_TIMEOUT_MS } from '../timer.js';
+import { fmt, PHASE_NAMES } from '../timer.js';
 import { unlockAudio } from '../alerts.js';
 
 export default function TimerPanel({ timer, settings }) {
@@ -32,23 +32,13 @@ export default function TimerPanel({ timer, settings }) {
         {!idle && !focus && <button onClick={tap(timer.skipBreak)}>Skip break</button>}
       </div>
       {!idle && focus && <p className="muted small">Each minute counts once the server receives it. Keep this app open on screen.</p>}
-      {timer.netError && <p className="note">Can’t reach the server: {timer.netError}. Minutes aren’t counting until it reconnects.</p>}
+      {timer.sync.offline && timer.sync.pending > 0 && (
+        <p className="note">Offline: {timer.sync.pending} update{timer.sync.pending === 1 ? '' : 's'} saved on this device. Keep studying; they’ll sync when you’re back online (anything from the last 3 h still counts, marked “synced late”).</p>
+      )}
+      {!timer.sync.offline && timer.sync.pending > 0 && <p className="muted small">Syncing {timer.sync.pending}…</p>}
+      {!timer.sync.offline && timer.sync.error && <p className="note">Server refused an update: {timer.sync.error}</p>}
 
     </div>
   );
 }
 
-export function CheckinModal({ timer }) {
-  const { state, now } = timer;
-  if (!state.pending) return null;
-  const left = Math.max(0, Math.ceil((CHECKIN_TIMEOUT_MS - (now - state.pending.at)) / 1000));
-  return (
-    <div className="modal-back">
-      <div className="modal">
-        <h2>Still studying?</h2>
-        <p>{left} s to answer</p>
-        <button className="primary big" onClick={() => { unlockAudio(); timer.answer(); }}>I’m here</button>
-      </div>
-    </div>
-  );
-}

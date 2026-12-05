@@ -5,10 +5,12 @@ import { useTimer, useSettings } from './useTimer.js';
 import { useDuel } from './useDuel.js';
 import Auth from './components/Auth.jsx';
 import NameSetup from './components/NameSetup.jsx';
-import TimerPanel, { CheckinModal } from './components/TimerPanel.jsx';
+import TimerPanel from './components/TimerPanel.jsx';
 import Scoreboard from './components/Scoreboard.jsx';
 import History from './components/History.jsx';
 import Settings from './components/Settings.jsx';
+import Results from './components/Results.jsx';
+import { todayPacific } from './useDuel.js';
 import { playerColor, textOn } from './colors.js';
 
 export default function App() {
@@ -30,7 +32,8 @@ function Signedin({ userId }) {
   const duel = useDuel();
   const [settings, setSettings] = useSettings();
   const timer = useTimer(userId, settings);
-  const [tab, setTab] = useState('timer');
+  const over = todayPacific() > COMPETITION.end;
+  const [tab, setTab] = useState(over ? 'results' : 'timer');
   const [named, setNamed] = useState(false);
 
   const hasProfile = named || duel.profiles.some((p) => p.id === userId);
@@ -48,13 +51,14 @@ function Signedin({ userId }) {
       </header>
       {duel.error && <p className="note">Database: {duel.error}</p>}
       <nav className="tabs">
-        {[['timer', 'Timer'], ['history', 'History'], ['settings', 'Settings']].map(([k, l]) => (
+        {[['timer', 'Timer'], ['results', over ? '🏆 Results' : 'Results'], ['history', 'History'], ['settings', 'Settings']].map(([k, l]) => (
           <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </nav>
+      {tab === 'timer' && over && <p className="note ended">The duel is over: new study time no longer changes the score. See Results.</p>}
       {tab === 'timer' && <TimerPanel timer={timer} settings={settings} />}
       {tab === 'timer' && <Scoreboard duel={duel} me={userId} now={timer.now} />}
-      <CheckinModal timer={timer} />
+      {tab === 'results' && <Results duel={duel} me={userId} />}
       {tab === 'history' && <History duel={duel} me={userId} />}
       {tab === 'settings' && <Settings settings={settings} setSettings={setSettings} timerIdle={timer.state.status === 'idle'} duel={duel} userId={userId} />}
     </div>

@@ -29,9 +29,8 @@ const count = (evs, type) => evs.filter((e) => e.type === type).length;
 test('a full focus block sends 25 heartbeats, then starts a short break', () => {
   let r = T.startNext(T.newState(), S, 0);
   assert.deepEqual(types(r.events), ['phase_start']);
-  const out = run(r.state, 0, 25 * MIN + 2000, 1000, S, (s, t) => T.answerCheckin(s, t + 1500));
+  const out = run(r.state, 0, 25 * MIN + 2000);
   assert.equal(count(out.events, 'heartbeat'), 25);
-  assert.equal(count(out.events, 'checkin_missed'), 0);
   assert.equal(out.state.phase, 'short_break');
   assert.equal(out.state.status, 'running');
   assert.equal(out.state.focusDone, 1);
@@ -41,8 +40,7 @@ test('a full focus block sends 25 heartbeats, then starts a short break', () => 
 
 test('heartbeats are per running minute: pausing stops them', () => {
   let s = T.startNext(T.newState(), S, 0).state;
-  s = { ...s, checkins: [] };
-  let r = run(s, 0, 5 * MIN);
+    let r = run(s, 0, 5 * MIN);
   assert.equal(count(r.events, 'heartbeat'), 5);
   s = T.pause(r.state, 5 * MIN + 10).state;
   r = run(s, 5 * MIN + 10, 30 * MIN);
@@ -54,35 +52,10 @@ test('heartbeats are per running minute: pausing stops them', () => {
 });
 
 test('a late tick (sleeping laptop) sends one heartbeat, not a burst', () => {
-  let s = { ...T.startNext(T.newState(), S, 0).state, checkins: [] };
+  let s = T.startNext(T.newState(), S, 0).state;
   const r = T.tick(s, S, 10 * MIN + 5);
   assert.equal(count(r.events, 'heartbeat'), 1);
   assert.equal(r.state.hbSent, 10);
-});
-
-test('missed check-in: recorded with its prompt id, and the block pauses', () => {
-  let s = { ...T.startNext(T.newState(), S, 0).state, checkins: [3 * MIN] };
-  const r = run(s, 0, 3 * MIN + 95_000);
-  const prompt = r.events.find((e) => e.type === 'checkin_prompt');
-  const missed = r.events.find((e) => e.type === 'checkin_missed');
-  assert.ok(prompt && prompt.id);
-  assert.equal(missed.ref, prompt.id);
-  assert.equal(r.state.status, 'paused');
-  assert.equal(r.events.at(-1).type, 'pause');
-  assert.equal(r.events.at(-1).data.reason, 'missed_checkin');
-  assert.ok(r.signals.includes('missed'));
-});
-
-test('answered check-in carries ref and reaction time', () => {
-  let s = { ...T.startNext(T.newState(), S, 0).state, checkins: [3 * MIN] };
-  let r = run(s, 0, 3 * MIN);
-  const prompt = r.events.find((e) => e.type === 'checkin_prompt');
-  const a = T.answerCheckin(r.state, 3 * MIN + 4200);
-  assert.equal(a.events[0].type, 'checkin_ok');
-  assert.equal(a.events[0].ref, prompt.id);
-  assert.equal(a.events[0].block_id, prompt.block_id);
-  assert.equal(a.events[0].data.reaction_ms, 4200);
-  assert.equal(a.state.pending, null);
 });
 
 test('every 4th break is long; break end returns to idle focus', () => {
@@ -90,8 +63,7 @@ test('every 4th break is long; break end returns to idle focus', () => {
   let t = 0;
   for (let i = 1; i <= 4; i++) {
     s = T.startNext(s, S, t).state;
-    s = { ...s, checkins: [] };
-    t += 25 * MIN;
+        t += 25 * MIN;
     s = T.tick(s, S, t).state;
     assert.equal(s.phase, i === 4 ? 'long_break' : 'short_break');
     t += (i === 4 ? 15 : 5) * MIN;
@@ -104,7 +76,7 @@ test('every 4th break is long; break end returns to idle focus', () => {
 });
 
 test('skip break starts focus immediately; end block goes idle', () => {
-  let s = { ...T.startNext(T.newState(), S, 0).state, checkins: [] };
+  let s = T.startNext(T.newState(), S, 0).state;
   s = T.tick(s, S, 25 * MIN).state;
   const r = T.skipBreak(s, S, 25 * MIN + 1000);
   assert.deepEqual(types(r.events), ['end', 'phase_start']);
@@ -115,11 +87,10 @@ test('skip break starts focus immediately; end block goes idle', () => {
   assert.equal(e.state.status, 'idle');
 });
 
-test('check-ins land inside the block, at least 3 min apart', () => {
-  for (let i = 0; i < 2000; i++) {
-    const c = T.pickCheckins(25 * MIN);
-    assert.ok(c.length >= 1 && c.length <= 2);
-    for (const x of c) assert.ok(x >= 0.12 * 25 * MIN && x <= 0.88 * 25 * MIN);
-    if (c.length === 2) assert.ok(c[1] - c[0] >= 3 * MIN);
-  }
+
+test('no check-in events are ever produced', () => {
+  const s = T.startNext(T.newState(), S, 0).state;
+  const r = run(s, 0, 60 * MIN, 1000);
+  assert.ok(r.events.every((e) => !e.type.startsWith('checkin')));
+  assert.ok(!r.signals.includes('checkin'));
 });
