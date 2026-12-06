@@ -7,7 +7,6 @@ import { COMPETITION } from './config.js';
 // while the app is on screen (a hidden app catches up when shown). The block history, the only
 // large download, is fetched only while the History tab is open. This keeps data transfer far
 // inside Supabase's free 5 GB/month.
-const BLOCK_COLUMNS = 'user_id,block_id,started_at,label,heartbeats,pauses,late_minutes,credited_minutes,flags';
 
 export function useDuel({ withBlocks = false } = {}) {
   const [data, setData] = useState({ profiles: [], scores: [], status: [], blocks: [], loaded: false });
@@ -24,7 +23,7 @@ export function useDuel({ withBlocks = false } = {}) {
         .gte('day', COMPETITION.start).lte('day', COMPETITION.end),
       supabase.from('latest_status').select('*'),
       blocks
-        ? supabase.from('block_summary').select(BLOCK_COLUMNS)
+        ? supabase.from('block_summary').select('*') // '*', so an older database still works
           .order('started_at', { ascending: false }).limit(100)
         : Promise.resolve({ data: null, error: null }),
     ]);
