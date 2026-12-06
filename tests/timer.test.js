@@ -94,3 +94,39 @@ test('no check-in events are ever produced', () => {
   assert.ok(r.events.every((e) => !e.type.startsWith('checkin')));
   assert.ok(!r.signals.includes('checkin'));
 });
+
+test('choose a phase while idle, then start it', () => {
+  let s = T.selectPhase(T.newState(), 'long_break').state;
+  assert.equal(s.phase, 'long_break');
+  const r = T.startNext(s, S, 0);
+  assert.equal(r.state.phase, 'long_break');
+  assert.equal(r.state.durationMs, 15 * MIN);
+  assert.equal(T.selectPhase(r.state, 'focus').state.phase, 'long_break', 'no change while running');
+});
+
+test('switch from a running focus block to a break: ends the block, credits kept, cycle not advanced', () => {
+  let s = T.startNext(T.newState(), S, 0).state;
+  let r = run(s, 0, 12 * MIN);
+  assert.equal(count(r.events, 'heartbeat'), 12);
+  const sw = T.switchTo(r.state, 'short_break', S, 12 * MIN + 500);
+  assert.deepEqual(types(sw.events), ['end', 'phase_start']);
+  assert.equal(sw.events[0].phase, 'focus');
+  assert.equal(sw.events[0].data.reason, 'switched');
+  assert.equal(sw.state.phase, 'short_break');
+  assert.equal(sw.state.status, 'running');
+  assert.equal(sw.state.focusDone, 0);
+  assert.notEqual(sw.state.blockId, r.state.blockId);
+  // the break runs out normally, then the app is idle on focus
+  const after = run(sw.state, 12 * MIN + 500, 18 * MIN);
+  assert.equal(after.state.status, 'idle');
+  assert.equal(after.state.phase, 'focus');
+});
+
+test('switch from a paused break straight into focus', () => {
+  let s = T.switchTo(T.newState(), 'short_break', S, 0).state;
+  s = T.pause(s, 60_000).state;
+  const sw = T.switchTo(s, 'focus', S, 90_000);
+  assert.equal(sw.state.phase, 'focus');
+  assert.equal(sw.state.status, 'running');
+  assert.equal(T.remaining(sw.state, 90_000), 25 * MIN);
+});

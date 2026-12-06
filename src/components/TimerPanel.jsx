@@ -14,6 +14,20 @@ export default function TimerPanel({ timer, settings }) {
 
   return (
     <div className={`card timer ${focus ? 'is-focus' : 'is-break'}`}>
+      <div className="modes" role="tablist" aria-label="Timer mode">
+        {Object.entries(PHASE_NAMES).map(([ph, label]) => (
+          <button key={ph} role="tab" aria-selected={state.phase === ph}
+            className={`mode ${state.phase === ph ? 'on' : ''} ${ph === 'focus' ? 'm-focus' : 'm-break'}`}
+            onClick={tap(() => {
+              if (idle) return timer.selectPhase(ph);
+              if (ph === state.phase) return;
+              if (focus && !confirm(`End this focus block and start a ${label.toLowerCase()}? Minutes so far still count if the block reached 10 min.`)) return;
+              timer.switchTo(ph);
+            })}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="phase">
         {PHASE_NAMES[state.phase]}{state.status === 'paused' ? ' · paused' : ''}
         <span className="muted"> · {state.focusDone % settings.longBreakEvery}/{settings.longBreakEvery} this cycle</span>

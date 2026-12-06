@@ -142,6 +142,8 @@ export function useTimer(userId, settings) {
     resume: () => apply((s) => T.resume(s, t())),
     endFocus: () => apply((s) => T.endFocus(s, t())),
     skipBreak: () => apply((s) => T.skipBreak(s, settingsRef.current, t())),
+    selectPhase: (phase) => apply((s) => T.selectPhase(s, phase)),
+    switchTo: (phase) => apply((s) => T.switchTo(s, phase, settingsRef.current, t())),
     setLabel: (label) => apply((s) => ({ state: { ...s, label }, events: [], signals: [] })),
   };
 }

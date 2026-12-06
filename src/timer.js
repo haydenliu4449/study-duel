@@ -152,6 +152,22 @@ export function tick(s, settings, now, rnd = Math.random) {
   return out(st, events, signals);
 }
 
+// Choose what Start will begin (only while nothing is running).
+export function selectPhase(s, phase) {
+  if (s.status !== 'idle' || !PHASE_NAMES[phase]) return out(s);
+  return out({ ...s, phase });
+}
+
+// Start any phase now. A running or paused block/break is ended first (minutes already earned in
+// a focus block still count if it reached 10). Switching doesn't advance the cycle counter.
+export function switchTo(s, phase, settings, now, rnd = Math.random) {
+  if (!PHASE_NAMES[phase]) return out(s);
+  if (s.status === 'idle') return startPhase(s, phase, settings, now, rnd);
+  const ev = event(s, 'end', now, { data: { reason: 'switched', to: phase } });
+  const r = startPhase({ ...s, status: 'idle' }, phase, settings, now, rnd);
+  return out(r.state, [ev, ...r.events]);
+}
+
 // Start whatever is next when idle: focus, or a break if auto-start-breaks is off.
 export function startNext(s, settings, now, rnd = Math.random) {
   if (s.status !== 'idle') return out(s);
