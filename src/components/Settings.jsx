@@ -18,8 +18,8 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
     <label>{
       { focusMin: 'Focus (min)', shortBreakMin: 'Short break (min)', longBreakMin: 'Long break (min)', longBreakEvery: 'Long break every N blocks' }[k]
     }
-      <input type="number" min={min} max={max} value={settings[k]} disabled={!timerIdle}
-        onChange={(e) => setSettings({ ...settings, [k]: Math.min(max, Math.max(min, Number(e.target.value) || min)) })} />
+      <NumberField value={settings[k]} min={min} max={max} disabled={!timerIdle}
+        onCommit={(v) => setSettings((cur) => ({ ...cur, [k]: v }))} />
     </label>
   );
   return (
@@ -63,5 +63,30 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
       </ul>
       <button onClick={() => supabase.auth.signOut()}>Sign out</button>
     </div>
+  );
+}
+
+// Lets you type freely (e.g. clear the box, then "45"); the range is applied only when you leave
+// the box or press Enter, so partial input like "4" isn't snapped to the minimum mid-typing.
+function NumberField({ value, min, max, disabled, onCommit }) {
+  const [draft, setDraft] = useState(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Math.round(Number(draft));
+    if (draft.trim() !== '' && Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, n)));
+    setDraft(null);
+  };
+  return (
+    <input type="number" inputMode="numeric" min={min} max={max} disabled={disabled}
+      value={draft ?? value}
+      onChange={(e) => {
+        const v = e.target.value;
+        setDraft(v);
+        // Arrow buttons / a complete in-range value apply immediately.
+        const n = Number(v);
+        if (v !== '' && Number.isInteger(n) && n >= min && n <= max) onCommit(n);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
   );
 }
