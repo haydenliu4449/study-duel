@@ -35,7 +35,6 @@ export default function TimerPanel({ timer, settings }) {
       {timer.sync.offline && timer.sync.pending > 0 && (
         <p className="note">Offline: {timer.sync.pending} update{timer.sync.pending === 1 ? '' : 's'} saved on this device. Keep studying; they’ll sync when you’re back online (anything from the last 3 h still counts, marked “synced late”).</p>
       )}
-      {!timer.sync.offline && timer.sync.pending > 0 && <p className="muted small">Syncing {timer.sync.pending}…</p>}
       {!timer.sync.offline && timer.sync.error && <p className="note">Server refused an update: {timer.sync.error}</p>}
 
     </div>
