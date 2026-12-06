@@ -41,6 +41,9 @@ so nobody else can join the scoreboard.
   the last 3 hours. Those minutes are marked "synced late" in History.
 - Every action is an append-only event: nothing can be edited or deleted, by anyone. Both players
   see each other's full history.
+- **Manual time:** History → *+ Add time* asks to add minutes to a day (with a reason). It counts
+  only once the other player approves it; until then the requester can withdraw it. The database
+  enforces this: nobody can approve their own request, and a decision can't be changed.
 - **Daily winner:** whoever studied more on a finished (Pacific) day gets its crown 👑.
 - **Results tab:** live standings during the duel; the final result (winner, margin, days won,
   best day, streaks) from the day after `COMPETITION.end`.

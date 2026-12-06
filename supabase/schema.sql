@@ -104,6 +104,68 @@ create policy "events readable"   on public.events for select to authenticated u
 create policy "events insert own" on public.events for insert to authenticated with check (user_id = auth.uid());
 -- No update or delete policy exists, so nobody can edit or erase history (not even their own).
 
+-- ---------------------------------------------------------------- manual time
+-- Time studied without the app. A request counts only once the OTHER player approves it. The
+-- requester may withdraw it while it is pending. One decision per request, and it is final.
+create table if not exists public.manual_entries (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users on delete cascade,
+  day        date not null,
+  minutes    int  not null check (minutes between 1 and 720),
+  reason     text not null check (char_length(reason) between 1 and 200),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.manual_decisions (
+  entry_id   uuid primary key references public.manual_entries on delete cascade,
+  decided_by uuid not null references auth.users on delete cascade,
+  approved   boolean not null,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.manual_entries_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.user_id := auth.uid();
+  new.created_at := now();
+  if new.day > (now() at time zone 'America/Los_Angeles')::date then
+    raise exception 'You can''t add time for a future day';
+  end if;
+  return new;
+end $$;
+drop trigger if exists manual_entries_guard on public.manual_entries;
+create trigger manual_entries_guard before insert on public.manual_entries
+  for each row execute function public.manual_entries_guard();
+
+create or replace function public.manual_decisions_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.decided_by := auth.uid();
+  new.created_at := now();
+  return new;
+end $$;
+drop trigger if exists manual_decisions_guard on public.manual_decisions;
+create trigger manual_decisions_guard before insert on public.manual_decisions
+  for each row execute function public.manual_decisions_guard();
+
+alter table public.manual_entries   enable row level security;
+alter table public.manual_decisions enable row level security;
+revoke all on public.manual_entries, public.manual_decisions from anon;
+grant select, insert on public.manual_entries, public.manual_decisions to authenticated;
+
+drop policy if exists "manual readable" on public.manual_entries;
+drop policy if exists "manual insert own" on public.manual_entries;
+create policy "manual readable"   on public.manual_entries for select to authenticated using (true);
+create policy "manual insert own" on public.manual_entries for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists "decisions readable" on public.manual_decisions;
+drop policy if exists "decide" on public.manual_decisions;
+create policy "decisions readable" on public.manual_decisions for select to authenticated using (true);
+-- Approve or reject only someone else's request; on your own you may only withdraw (approved = false).
+create policy "decide" on public.manual_decisions for insert to authenticated with check (
+  decided_by = auth.uid() and exists (
+    select 1 from public.manual_entries m
+    where m.id = entry_id and (m.user_id <> auth.uid() or approved = false)));
+
 -- ---------------------------------------------------------------- scoring
 -- Rules: a focus minute counts only if its heartbeat reached the server. A missed check-in
 -- (no "I'm here" within 100 s of the prompt, by the server's clock) voids every minute of that
@@ -111,7 +173,7 @@ create policy "events insert own" on public.events for insert to authenticated w
 -- A focus block counts only if it earned at least 10 minutes. No daily cap.
 -- Days are Pacific time.
 drop view if exists public.leaderboard, public.daily_scores, public.block_summary,
-                    public.credited_heartbeats, public.latest_status cascade;
+                    public.credited_heartbeats, public.latest_status, public.manual_status cascade;
 
 create view public.credited_heartbeats with (security_invoker = true) as
 select h.*
@@ -161,11 +223,29 @@ select b.*,
        ], null) as flags
 from b left join c using (block_id);
 
+create view public.manual_status with (security_invoker = true) as
+select m.*, d.decided_by, d.created_at as decided_at,
+       case when d.entry_id is null then 'pending'
+            when d.approved then 'approved'
+            when d.decided_by = m.user_id then 'withdrawn'
+            else 'rejected' end as status
+from public.manual_entries m
+left join public.manual_decisions d on d.entry_id = m.id;
+
+-- Per person per day: credited app minutes + approved manual minutes.
 create view public.daily_scores with (security_invoker = true) as
 select user_id, day,
-       sum(credited_minutes)::int as minutes,
-       count(*) filter (where credited_minutes > 0)::int as blocks
-from public.block_summary
+       sum(minutes)::int as minutes,
+       sum(blocks)::int as blocks,
+       sum(manual)::int as manual_minutes
+from (
+  select user_id, day, credited_minutes as minutes,
+         case when credited_minutes > 0 then 1 else 0 end as blocks, 0 as manual
+  from public.block_summary
+  union all
+  select user_id, day, minutes, 0, minutes
+  from public.manual_status where status = 'approved'
+) t
 group by user_id, day;
 
 -- Each person's most recent event = their live status.
@@ -175,9 +255,9 @@ from public.events
 order by user_id, server_ts desc;
 
 grant select on public.credited_heartbeats, public.block_summary, public.daily_scores,
-                public.latest_status to authenticated;
+                public.latest_status, public.manual_status to authenticated;
 revoke all on public.credited_heartbeats, public.block_summary, public.daily_scores,
-              public.latest_status from anon;
+              public.latest_status, public.manual_status from anon;
 
 -- ---------------------------------------------------------------- live updates
 do $$ begin
@@ -185,4 +265,10 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.profiles;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.manual_entries;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.manual_decisions;
 exception when duplicate_object then null; end $$;

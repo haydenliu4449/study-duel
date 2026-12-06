@@ -107,3 +107,17 @@ button:disabled { opacity: 0.5; }
 .stats th:first-child, .stats td:first-child { text-align: left; }
 .stats td.won { font-weight: 700; }
 .ended { text-align: center; }
+
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.manual-form { display: grid; gap: 10px; margin-top: 10px; }
+.manual-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.manual-form select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.manual-form .hm { display: flex; align-items: center; gap: 6px; }
+.manual-form .hm input { width: 70px; }
+.buttons.left { justify-content: flex-start; margin-top: 6px; }
+.status-pending { color: var(--warn); }
+.status-rejected, .status-withdrawn { color: var(--muted); text-decoration: line-through; }
+.pending-me { border-color: var(--warn); }
+.pending-me .req { display: grid; gap: 10px; }
+.pending-me .req + .req { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.badge { background: var(--warn); color: #14161c; border-radius: 99px; font-size: 0.75rem; padding: 0 6px; margin-left: 4px; font-weight: 700; }

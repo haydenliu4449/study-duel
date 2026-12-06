@@ -9,7 +9,7 @@ import { COMPETITION } from './config.js';
 // inside Supabase's free 5 GB/month.
 
 export function useDuel({ withBlocks = false } = {}) {
-  const [data, setData] = useState({ profiles: [], scores: [], status: [], blocks: [], loaded: false });
+  const [data, setData] = useState({ profiles: [], scores: [], status: [], blocks: [], manual: [], loaded: false });
   const [error, setError] = useState(null);
   const timer = useRef(null);
   const withBlocksRef = useRef(withBlocks);
@@ -17,7 +17,7 @@ export function useDuel({ withBlocks = false } = {}) {
 
   const refresh = useCallback(async () => {
     const blocks = withBlocksRef.current;
-    const [p, s, st, b] = await Promise.all([
+    const [p, s, st, b, m] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('daily_scores').select('user_id,day,minutes,blocks')
         .gte('day', COMPETITION.start).lte('day', COMPETITION.end),
@@ -26,11 +26,13 @@ export function useDuel({ withBlocks = false } = {}) {
         ? supabase.from('block_summary').select('*') // '*', so an older database still works
           .order('started_at', { ascending: false }).limit(100)
         : Promise.resolve({ data: null, error: null }),
+      supabase.from('manual_status').select('*').order('created_at', { ascending: false }).limit(100),
     ]);
     const err = p.error || s.error || st.error || b.error;
     setError(err ? err.message : null);
     if (!err) {
-      setData((d) => ({ profiles: p.data, scores: s.data, status: st.data, blocks: b.data ?? d.blocks, loaded: true }));
+      // manual_status may not exist yet if schema.sql hasn't been re-run: treat as no requests.
+      setData((d) => ({ profiles: p.data, scores: s.data, status: st.data, blocks: b.data ?? d.blocks, manual: m.error ? [] : m.data, loaded: true }));
     }
   }, []);
 
@@ -46,6 +48,8 @@ export function useDuel({ withBlocks = false } = {}) {
       .channel('duel')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, soon)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'manual_entries' }, soon)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'manual_decisions' }, soon)
       .subscribe();
     const id = setInterval(() => visible() && refresh(), 30_000);
     const onVisible = () => visible() && refresh();
