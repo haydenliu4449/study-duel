@@ -1,6 +1,6 @@
 // Growth stages for the study companion (a dog or a tree), from ALL-TIME study minutes, so it
 // keeps growing after the duel ends.
-export const THRESHOLD_HOURS = [0, 0.25, 1, 2, 4, 6, 9, 12];
+export const THRESHOLD_HOURS = [0, 0.25, 1, 3, 6, 11, 18, 30];
 
 export const STAGE_NAMES = {
   tree: ['Seed', 'Sprout', 'Seedling', 'Sapling', 'Young tree', 'Tree', 'Blossoming tree', 'Fruit tree'],

@@ -7,16 +7,16 @@ test('stages follow the hour thresholds', () => {
   assert.equal(growth('tree', 14).stage, 0);
   assert.equal(growth('tree', 15).stage, 1, 'first stage after 15 min');
   assert.equal(growth('dog', 60).name, 'Playful puppy');
-  assert.equal(growth('tree', 12 * 60 - 1).stage, 6);
-  assert.equal(growth('tree', 12 * 60).stage, 7);
+  assert.equal(growth('tree', 30 * 60 - 1).stage, 6);
+  assert.equal(growth('tree', 30 * 60).stage, 7, 'last stage at 30 h');
   assert.equal(growth('tree', 500 * 60).stage, THRESHOLD_HOURS.length - 1);
 });
 
 test('minutes to next stage and progress', () => {
-  const g = growth('tree', 90); // 1.5 h: between 1 h and 2 h
-  assert.equal(g.minutesToNext, 30);
+  const g = growth('tree', 120); // 2 h: between 1 h and 3 h
+  assert.equal(g.minutesToNext, 60);
   assert.equal(g.progress, 0.5);
-  const top = growth('dog', 13 * 60);
+  const top = growth('dog', 31 * 60);
   assert.equal(top.minutesToNext, null);
   assert.equal(top.progress, 1);
 });

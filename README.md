@@ -45,7 +45,7 @@ so nobody else can join the scoreboard.
   (one minute per minute, at least 10 minutes to count) and doesn't advance the Pomodoro cycle.
   Focus timers can be set up to 999 minutes.
 - **Companion:** each player picks a dog or a tree (Settings) that grows through 8 stages with
-  their **all-time** study hours (0, ¼, 1, 2, 4, 6, 9, 12 h), shown on the scoreboard and Results.
+  their **all-time** study hours (0, ¼, 1, 3, 6, 11, 18, 30 h), shown on the scoreboard and Results.
   It moves while that player is studying, and pops with a message when it reaches a new stage.
 - **Manual time:** History → *+ Add time* asks to add minutes to a day (with a reason). It counts
   only once the other player approves it; until then the requester can withdraw it. The database
