@@ -44,6 +44,9 @@ so nobody else can join the scoreboard.
 - **Stopwatch:** a mode that counts up with no limit; it is scored exactly like a focus block
   (one minute per minute, at least 10 minutes to count) and doesn't advance the Pomodoro cycle.
   Focus timers can be set up to 999 minutes.
+- **Companion:** each player picks a dog or a tree (Settings) that grows through 8 stages with
+  their **all-time** study hours (0, 1, 3, 6, 10, 15, 25, 40 h), shown on the scoreboard and Results.
+  It moves while that player is studying, and pops with a message when it reaches a new stage.
 - **Manual time:** History → *+ Add time* asks to add minutes to a day (with a reason). It counts
   only once the other player approves it; until then the requester can withdraw it. The database
   enforces this: nobody can approve their own request, and a decision can't be changed.

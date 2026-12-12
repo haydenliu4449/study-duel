@@ -3,6 +3,7 @@ import { fmtMinutes } from '../timer.js';
 import { playerColor } from '../colors.js';
 import { standings } from '../stats.js';
 import { COMPETITION } from '../config.js';
+import PlayerCompanion from './PlayerCompanion.jsx';
 
 const fmtDay = (d, opts = { weekday: 'short', month: 'short', day: 'numeric' }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });
@@ -47,6 +48,15 @@ export default function Results({ duel, me }) {
           {winner ? <h2 style={{ color: color(winner) }}>{winner === me ? 'You lead' : `${name(winner)} leads`} by {fmtMinutes(st.margin)}</h2> : <h2>Dead even</h2>}
         </div>
       )}
+
+      <div className="pets-big">
+        {players.map((p) => (
+          <div key={p.id} style={{ '--pc': color(p.id) }}>
+            <div className="small center" style={{ color: color(p.id), fontWeight: 600 }}>{p.id === me ? 'You' : p.display_name}</div>
+            <PlayerCompanion duel={duel} profile={p} me={me} size={130} />
+          </div>
+        ))}
+      </div>
 
       <table className="stats">
         <thead><tr><th />{players.map((p) => <th key={p.id} style={{ color: color(p.id) }}>{p.id === me ? 'You' : p.display_name}</th>)}</tr></thead>

@@ -9,7 +9,7 @@ import { COMPETITION } from './config.js';
 // inside Supabase's free 5 GB/month.
 
 export function useDuel({ withBlocks = false } = {}) {
-  const [data, setData] = useState({ profiles: [], scores: [], status: [], blocks: [], manual: [], loaded: false });
+  const [data, setData] = useState({ profiles: [], scores: [], allScores: [], status: [], blocks: [], manual: [], loaded: false });
   const [error, setError] = useState(null);
   const timer = useRef(null);
   const withBlocksRef = useRef(withBlocks);
@@ -19,8 +19,8 @@ export function useDuel({ withBlocks = false } = {}) {
     const blocks = withBlocksRef.current;
     const [p, s, st, b, m] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
-      supabase.from('daily_scores').select('user_id,day,minutes,blocks')
-        .gte('day', COMPETITION.start).lte('day', COMPETITION.end),
+      // All days (a few rows per person per day): the companion grows from all-time study time.
+      supabase.from('daily_scores').select('user_id,day,minutes,blocks'),
       supabase.from('latest_status').select('*'),
       blocks
         ? supabase.from('block_summary').select('*') // '*', so an older database still works
@@ -32,7 +32,7 @@ export function useDuel({ withBlocks = false } = {}) {
     setError(err ? err.message : null);
     if (!err) {
       // manual_status may not exist yet if schema.sql hasn't been re-run: treat as no requests.
-      setData((d) => ({ profiles: p.data, scores: s.data, status: st.data, blocks: b.data ?? d.blocks, manual: m.error ? [] : m.data, loaded: true }));
+      setData((d) => ({ profiles: p.data, allScores: s.data, scores: s.data.filter((r) => r.day >= COMPETITION.start && r.day <= COMPETITION.end), status: st.data, blocks: b.data ?? d.blocks, manual: m.error ? [] : m.data, loaded: true }));
     }
   }, []);
 

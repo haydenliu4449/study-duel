@@ -2,8 +2,12 @@ import { describeStatus, todayPacific, daysOfCompetition } from '../useDuel.js';
 import { fmtMinutes } from '../timer.js';
 import { playerColor } from '../colors.js';
 import { standings } from '../stats.js';
+import { useState, useEffect } from 'react';
+import PlayerCompanion from './PlayerCompanion.jsx';
 
 export default function Scoreboard({ duel, me, now }) {
+  const [toast, setToast] = useState(null);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
   const today = todayPacific();
   const days = daysOfCompetition();
   const st = standings(duel.profiles, duel.scores, days, today);
@@ -21,6 +25,7 @@ export default function Scoreboard({ duel, me, now }) {
 
   return (
     <div className="card">
+      {toast && <div className="toast" role="status">{toast}</div>}
       <div className="banner">{banner}</div>
       <div className="players">
         {players.map((p) => {
@@ -36,6 +41,7 @@ export default function Scoreboard({ duel, me, now }) {
                 {two && <> · <span title="Days won">👑 {ps.daysWon}</span></>}
               </div>
               <div className={`status ${s.kind || ''}`}><span className={s.live ? 'dot live' : 'dot'} />{s.text}</div>
+              <PlayerCompanion duel={duel} profile={p} me={me} active={s.kind === 'focus'} onGrow={setToast} />
             </div>
           );
         })}

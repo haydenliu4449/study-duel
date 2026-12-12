@@ -2,10 +2,23 @@ import { useRef, useState } from 'react';
 import { supabase } from '../supabase.js';
 import { enableNotifications } from '../alerts.js';
 import { PRESETS, playerColor } from '../colors.js';
+import Companion from './Companion.jsx';
+import { COMPANIONS, companionOf, growth } from '../companion.js';
+import { allTimeMinutes } from './PlayerCompanion.jsx';
 
 export default function Settings({ settings, setSettings, timerIdle, duel, userId }) {
   const current = playerColor(duel.profiles, userId);
   const [colorErr, setColorErr] = useState(null);
+  const me = duel.profiles.find((p) => p.id === userId);
+  const myCompanion = companionOf(me);
+  const myMinutes = allTimeMinutes(duel, userId);
+  const [petName, setPetName] = useState(null);
+  const [profileErr, setProfileErr] = useState(null);
+  async function saveProfile(patch) {
+    const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
+    setProfileErr(error ? (/companion/.test(error.message) ? 'Run the latest schema.sql in Supabase first.' : error.message) : null);
+    duel.refresh();
+  }
   const [draft, setDraft] = useState(null);
   const debounce = useRef(null);
   async function setColor(color) {
@@ -39,6 +52,23 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
         }} />
       </div>
       {colorErr && <p className="note">{colorErr}</p>}
+      <h3>Your companion</h3>
+      <p className="muted small">Grows with all of your study time (it keeps growing after the duel). Both of you see it on the scoreboard.</p>
+      <div className="companion-pick">
+        {Object.entries(COMPANIONS).map(([k, label]) => (
+          <button key={k} className={myCompanion === k ? 'on' : ''} onClick={() => saveProfile({ companion: k })}>
+            <Companion kind={k} stage={growth(k, myMinutes).stage} color={current} size={72} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <label>Name (optional)
+        <input value={petName ?? me?.companion_name ?? ''} maxLength={20} placeholder={myCompanion === 'dog' ? 'e.g. Biscuit' : 'e.g. Oakley'}
+          onChange={(e) => setPetName(e.target.value)}
+          onBlur={() => { if (petName !== null) { saveProfile({ companion_name: petName.trim() || null }); setPetName(null); } }}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} style={{ maxWidth: 180 }} />
+      </label>
+      {profileErr && <p className="note">{profileErr}</p>}
       <h3>Timer</h3>
       {!timerIdle && <p className="muted small">Durations can be changed between blocks.</p>}
       {num('focusMin', 10, 999)}

@@ -11,6 +11,10 @@ create table if not exists public.profiles (
 );
 alter table public.profiles add column if not exists color text
   check (color ~ '^#[0-9a-fA-F]{6}$');
+alter table public.profiles add column if not exists companion text
+  check (companion in ('dog', 'tree'));
+alter table public.profiles add column if not exists companion_name text
+  check (char_length(companion_name) <= 20);
 
 -- Every timer action is one row. Rows can be added, never changed or deleted.
 create table if not exists public.events (
