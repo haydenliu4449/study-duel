@@ -130,3 +130,55 @@ test('switch from a paused break straight into focus', () => {
   assert.equal(sw.state.status, 'running');
   assert.equal(T.remaining(sw.state, 90_000), 25 * MIN);
 });
+
+test('stopwatch: counts up with no end, one heartbeat per minute for 3 hours', () => {
+  let s = T.selectPhase(T.newState(), 'stopwatch').state;
+  assert.equal(T.modeKey(s), 'stopwatch');
+  const st = T.startNext(s, S, 0);
+  assert.equal(st.events[0].data.mode, 'stopwatch');
+  assert.equal(st.events[0].phase, 'focus', 'scored like a focus block');
+  const r = run(st.state, 0, 3 * 60 * MIN + 500, 5000);
+  assert.equal(count(r.events, 'heartbeat'), 180);
+  assert.equal(count(r.events, 'end'), 0, 'never finishes on its own');
+  assert.equal(r.state.status, 'running');
+  assert.equal(r.signals.length, 0);
+});
+
+test('stopwatch: pause stops it; Stop ends it and keeps stopwatch selected', () => {
+  let s = T.startNext(T.selectPhase(T.newState(), 'stopwatch').state, S, 0).state;
+  s = run(s, 0, 20 * MIN).state;
+  s = T.pause(s, 20 * MIN).state;
+  assert.equal(count(run(s, 20 * MIN, 50 * MIN).events, 'heartbeat'), 0);
+  s = T.resume(s, 50 * MIN).state;
+  assert.equal(Math.round(T.elapsed(s, 51 * MIN) / MIN), 21);
+  const e = T.endFocus(s, 51 * MIN);
+  assert.equal(e.events[0].data.reason, 'ended_early');
+  assert.equal(e.events[0].data.elapsed_s, 21 * 60);
+  assert.equal(e.state.status, 'idle');
+  assert.equal(T.modeKey(e.state), 'stopwatch');
+  assert.equal(e.state.focusDone, 0, 'a stopwatch does not advance the pomodoro cycle');
+});
+
+test('switch from a break to the stopwatch and from the stopwatch to focus', () => {
+  let s = T.switchTo(T.newState(), 'short_break', S, 0).state;
+  s = T.switchTo(s, 'stopwatch', S, 60_000).state;
+  assert.equal(T.modeKey(s), 'stopwatch');
+  assert.equal(s.status, 'running');
+  s = T.switchTo(s, 'focus', S, 120_000).state;
+  assert.equal(T.modeKey(s), 'focus');
+  assert.equal(T.remaining(s, 120_000), 25 * MIN);
+});
+
+test('focus longer than 90 minutes', () => {
+  const s = T.startNext(T.newState(), { ...S, focusMin: 150 }, 0).state;
+  const r = run(s, 0, 150 * MIN + 1000, 10_000);
+  assert.equal(count(r.events, 'heartbeat'), 150);
+  assert.equal(r.state.phase, 'short_break');
+});
+
+test('clock format: mm:ss under an hour, h:mm:ss from an hour', () => {
+  assert.equal(T.fmt(25 * MIN), '25:00');
+  assert.equal(T.fmt(150 * MIN), '2:30:00');
+  assert.equal(T.fmt(3_599_400, Math.floor), '59:59');
+  assert.equal(T.fmt(3_661_900, Math.floor), '1:01:01');
+});

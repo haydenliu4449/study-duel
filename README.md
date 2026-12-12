@@ -41,6 +41,9 @@ so nobody else can join the scoreboard.
   the last 3 hours. Those minutes are marked "synced late" in History.
 - Every action is an append-only event: nothing can be edited or deleted, by anyone. Both players
   see each other's full history.
+- **Stopwatch:** a mode that counts up with no limit; it is scored exactly like a focus block
+  (one minute per minute, at least 10 minutes to count) and doesn't advance the Pomodoro cycle.
+  Focus timers can be set up to 999 minutes.
 - **Manual time:** History → *+ Add time* asks to add minutes to a day (with a reason). It counts
   only once the other player approves it; until then the requester can withdraw it. The database
   enforces this: nobody can approve their own request, and a decision can't be changed.

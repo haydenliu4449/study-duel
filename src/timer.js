@@ -12,6 +12,16 @@ export const PHASE_NAMES = {
   long_break: 'Long break',
 };
 
+// What the mode chips offer. A stopwatch is a focus block with no end: it counts exactly like one.
+export const MODE_NAMES = {
+  focus: 'Focus',
+  stopwatch: 'Stopwatch',
+  short_break: 'Short break',
+  long_break: 'Long break',
+};
+export const modeKey = (s) => (s.stopwatch ? 'stopwatch' : s.phase);
+export const modeName = (s) => MODE_NAMES[modeKey(s)];
+
 export const DEFAULT_SETTINGS = {
   focusMin: 25,
   shortBreakMin: 5,
@@ -33,6 +43,7 @@ export function newState() {
     segStart: null,
     focusDone: 0, // focus blocks completed in this cycle
     hbSent: 0, // heartbeats (credited minutes) sent for this block
+    stopwatch: false, // a focus block that counts up with no end
     label: '',
   };
 }
@@ -42,6 +53,7 @@ export function elapsed(s, now) {
 }
 
 export function remaining(s, now) {
+  if (s.stopwatch) return Infinity;
   return Math.max(0, s.durationMs - elapsed(s, now));
 }
 
@@ -59,8 +71,10 @@ function event(s, type, now, { data = {}, ...top } = {}) {
     label: s.label || null,
     data: {
       status: s.status,
-      remaining_s: Math.round(remaining(s, now) / 1000),
-      duration_s: Math.round(s.durationMs / 1000),
+      remaining_s: s.stopwatch ? null : Math.round(remaining(s, now) / 1000),
+      duration_s: s.stopwatch ? null : Math.round(s.durationMs / 1000),
+      elapsed_s: Math.round(elapsed(s, now) / 1000),
+      ...(s.stopwatch ? { mode: 'stopwatch' } : {}),
       ...data,
     },
     ...top,
@@ -69,11 +83,15 @@ function event(s, type, now, { data = {}, ...top } = {}) {
 
 const out = (state, events = [], signals = []) => ({ state, events, signals });
 
-function startPhase(s, phase, settings, now, rnd) {
-  const durationMs = phaseMinutes(phase, settings) * MIN;
+// key: a MODE_NAMES key (a phase, or 'stopwatch').
+function startPhase(s, key, settings, now, rnd) {
+  const stopwatch = key === 'stopwatch';
+  const phase = stopwatch ? 'focus' : key;
+  const durationMs = stopwatch ? 0 : phaseMinutes(phase, settings) * MIN;
   const st = {
     ...s,
     phase,
+    stopwatch,
     status: 'running',
     blockId: uuid(),
     durationMs,
@@ -105,7 +123,7 @@ export function resume(s, now) {
 export function endFocus(s, now) {
   if (s.status === 'idle' || s.phase !== 'focus') return out(s);
   const ev = event(s, 'end', now, { data: { reason: 'ended_early' } });
-  return out({ ...newState(), focusDone: s.focusDone, label: s.label }, [ev]);
+  return out({ ...newState(), focusDone: s.focusDone, label: s.label, stopwatch: !!s.stopwatch }, [ev]);
 }
 
 export function skipBreak(s, settings, now, rnd = Math.random) {
@@ -122,7 +140,8 @@ export function tick(s, settings, now, rnd = Math.random) {
 
   // 1. Heartbeat: one per whole minute of running focus time.
   if (st.status === 'running' && st.phase === 'focus') {
-    const m = Math.floor(Math.min(elapsed(st, now), st.durationMs) / MIN);
+    const e = elapsed(st, now);
+    const m = Math.floor((st.stopwatch ? e : Math.min(e, st.durationMs)) / MIN);
     if (m > st.hbSent) {
       st = { ...st, hbSent: m };
       events.push(event(st, 'heartbeat', now, { data: { minute: m } }));
@@ -153,32 +172,35 @@ export function tick(s, settings, now, rnd = Math.random) {
 }
 
 // Choose what Start will begin (only while nothing is running).
-export function selectPhase(s, phase) {
-  if (s.status !== 'idle' || !PHASE_NAMES[phase]) return out(s);
-  return out({ ...s, phase });
+export function selectPhase(s, key) {
+  if (s.status !== 'idle' || !MODE_NAMES[key]) return out(s);
+  return out({ ...s, phase: key === 'stopwatch' ? 'focus' : key, stopwatch: key === 'stopwatch' });
 }
 
 // Start any phase now. A running or paused block/break is ended first (minutes already earned in
 // a focus block still count if it reached 10). Switching doesn't advance the cycle counter.
-export function switchTo(s, phase, settings, now, rnd = Math.random) {
-  if (!PHASE_NAMES[phase]) return out(s);
-  if (s.status === 'idle') return startPhase(s, phase, settings, now, rnd);
-  const ev = event(s, 'end', now, { data: { reason: 'switched', to: phase } });
-  const r = startPhase({ ...s, status: 'idle' }, phase, settings, now, rnd);
+export function switchTo(s, key, settings, now, rnd = Math.random) {
+  if (!MODE_NAMES[key]) return out(s);
+  if (s.status === 'idle') return startPhase(s, key, settings, now, rnd);
+  const ev = event(s, 'end', now, { data: { reason: 'switched', to: key } });
+  const r = startPhase({ ...s, status: 'idle' }, key, settings, now, rnd);
   return out(r.state, [ev, ...r.events]);
 }
 
 // Start whatever is next when idle: focus, or a break if auto-start-breaks is off.
 export function startNext(s, settings, now, rnd = Math.random) {
   if (s.status !== 'idle') return out(s);
-  return startPhase(s, s.phase, settings, now, rnd);
+  return startPhase(s, modeKey(s), settings, now, rnd);
 }
 
-export function fmt(ms) {
-  const t = Math.ceil(ms / 1000);
-  const m = Math.floor(t / 60);
+// mm:ss, or h:mm:ss from an hour up. Countdowns round up (ceil), stopwatches down (floor).
+export function fmt(ms, round = Math.ceil) {
+  const t = Math.max(0, round(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
   const sec = t % 60;
-  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
 }
 
 export function fmtMinutes(min) {

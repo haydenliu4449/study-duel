@@ -41,7 +41,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
       {colorErr && <p className="note">{colorErr}</p>}
       <h3>Timer</h3>
       {!timerIdle && <p className="muted small">Durations can be changed between blocks.</p>}
-      {num('focusMin', 10, 90)}
+      {num('focusMin', 10, 999)}
       {num('shortBreakMin', 1, 30)}
       {num('longBreakMin', 5, 60)}
       {num('longBreakEvery', 2, 8)}

@@ -128,7 +128,7 @@ export function useTimer(userId, settings) {
   useEffect(() => {
     document.title = state.status === 'idle'
       ? 'Study Duel'
-      : `${T.fmt(T.remaining(state, now))} · ${T.PHASE_NAMES[state.phase]}${state.status === 'paused' ? ' (paused)' : ''}`;
+      : `${state.stopwatch ? T.fmt(T.elapsed(state, now), Math.floor) : T.fmt(T.remaining(state, now))} · ${T.modeName(state)}${state.status === 'paused' ? ' (paused)' : ''}`;
   }, [state, now]);
 
   const t = () => Date.now();

@@ -77,6 +77,11 @@ export function describeStatus(st, now) {
   const label = st.label ? ` · ${st.label}` : '';
   const running = ['phase_start', 'resume', 'heartbeat', 'checkin_prompt', 'checkin_ok'].includes(st.type)
     && st.data?.status === 'running';
+  if (running && st.phase === 'focus' && age < 150 && st.data?.mode === 'stopwatch') {
+    const mins = Math.floor(((st.data.elapsed_s ?? 0) + age) / 60);
+    const h = Math.floor(mins / 60);
+    return { text: `Studying · ${h ? `${h}h ${mins % 60}m` : `${mins} min`} in (stopwatch)${label}`, live: true, kind: 'focus' };
+  }
   if (running && st.phase === 'focus' && age < 150) {
     return { text: `Studying · ${Math.ceil(left / 60)} min left${label}`, live: true, kind: 'focus' };
   }

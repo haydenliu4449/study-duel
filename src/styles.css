@@ -122,7 +122,7 @@ button:disabled { opacity: 0.5; }
 .pending-me .req + .req { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .badge { background: var(--warn); color: #14161c; border-radius: 99px; font-size: 0.75rem; padding: 0 6px; margin-left: 4px; font-weight: 700; }
 
-.modes { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
-.mode { padding: 6px 12px; font-size: 0.88rem; border-radius: 99px; background: transparent; color: var(--muted); }
+.modes { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+.mode { padding: 5px 10px; font-size: 0.82rem; border-radius: 99px; background: transparent; color: var(--muted); white-space: nowrap; }
 .mode.on.m-focus { background: var(--focus); border-color: var(--focus); color: var(--on-focus); }
 .mode.on.m-break { background: var(--break); border-color: var(--break); color: #08131a; }
