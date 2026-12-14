@@ -4,6 +4,8 @@ import { fmtMinutes } from '../timer.js';
 import { playerColor } from '../colors.js';
 import { addDays, weekStart, weekLabel, weekSummary, firstWeek } from '../weeks.js';
 import WeekChart from './WeekChart.jsx';
+import Companion from './Companion.jsx';
+import { growth, companionOf } from '../companion.js';
 
 const fmtDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
 
@@ -38,7 +40,13 @@ export default function Weeks({ duel, me }) {
             const s = w.players[p.id];
             return (
               <tr key={p.id}>
-                <td style={{ color: playerColor(duel.profiles, p.id), fontWeight: 600 }}>{p.id === me ? 'You' : p.display_name}</td>
+                <td style={{ color: playerColor(duel.profiles, p.id), fontWeight: 600 }}>
+                  <span className="who">
+                    <Companion kind={companionOf(p)} stage={growth(companionOf(p), s.total).stage} color={playerColor(duel.profiles, p.id)} size={30}
+                      title={growth(companionOf(p), s.total).name} />
+                    {p.id === me ? 'You' : p.display_name}
+                  </span>
+                </td>
                 <td><strong>{fmtMinutes(s.total)}</strong></td>
                 <td>{s.bestDay ? `${fmtMinutes(s.bestMinutes)} ${fmtDay(s.bestDay)}` : '–'}</td>
                 <td>{fmtMinutes(s.avgPerDay)}</td>

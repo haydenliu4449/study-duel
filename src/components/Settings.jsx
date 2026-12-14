@@ -4,14 +4,14 @@ import { enableNotifications } from '../alerts.js';
 import { PRESETS, playerColor } from '../colors.js';
 import Companion from './Companion.jsx';
 import { COMPANIONS, companionOf, growth } from '../companion.js';
-import { allTimeMinutes } from './PlayerCompanion.jsx';
+import { weekMinutes } from './PlayerCompanion.jsx';
 
 export default function Settings({ settings, setSettings, timerIdle, duel, userId }) {
   const current = playerColor(duel.profiles, userId);
   const [colorErr, setColorErr] = useState(null);
   const me = duel.profiles.find((p) => p.id === userId);
   const myCompanion = companionOf(me);
-  const myMinutes = allTimeMinutes(duel, userId);
+  const myMinutes = weekMinutes(duel, userId);
   const [petName, setPetName] = useState(null);
   const [profileErr, setProfileErr] = useState(null);
   async function saveProfile(patch) {
@@ -53,7 +53,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
       </div>
       {colorErr && <p className="note">{colorErr}</p>}
       <h3>Your companion</h3>
-      <p className="muted small">Grows with all of your study time, week after week. Everyone sees it on the board.</p>
+      <p className="muted small">Grows with your study time this week, and starts over as a seed or a sleepy puppy every Sunday. Everyone sees it on the board.</p>
       <div className="companion-pick">
         {Object.entries(COMPANIONS).map(([k, label]) => (
           <button key={k} className={myCompanion === k ? 'on' : ''} onClick={() => saveProfile({ companion: k })}>

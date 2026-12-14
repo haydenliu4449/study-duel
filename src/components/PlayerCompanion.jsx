@@ -3,15 +3,22 @@ import Companion from './Companion.jsx';
 import { growth, companionOf, COMPANIONS } from '../companion.js';
 import { playerColor } from '../colors.js';
 import { fmtMinutes } from '../timer.js';
+import { todayPacific } from '../useDuel.js';
+import { weekStart, addDays } from '../weeks.js';
 
-export const allTimeMinutes = (duel, id) =>
-  duel.allScores.filter((s) => s.user_id === id).reduce((a, s) => a + s.minutes, 0);
+// The companion grows with THIS week's study time (Sunday–Saturday, Pacific) and starts over
+// every Sunday.
+export const weekMinutes = (duel, id, today = todayPacific()) => {
+  const start = weekStart(today);
+  const end = addDays(start, 6);
+  return duel.allScores.filter((s) => s.user_id === id && s.day >= start && s.day <= end).reduce((a, s) => a + s.minutes, 0);
+};
 
 // A player's companion with its stage caption. Celebrates (pop + onGrow message) when the stage
 // is higher than the last one this device saw for that player.
 export default function PlayerCompanion({ duel, profile, me, active, size = 84, onGrow, caption = true }) {
   const kind = companionOf(profile);
-  const g = growth(kind, allTimeMinutes(duel, profile.id));
+  const g = growth(kind, weekMinutes(duel, profile.id));
   const [pop, setPop] = useState(false);
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export default function PlayerCompanion({ duel, profile, me, active, size = 84, 
         <div className="pet-caption">
           <div className="small">{profile.companion_name ? <><strong>{profile.companion_name}</strong> · </> : null}{g.name}</div>
           <div className="pet-bar"><div style={{ width: `${Math.round(g.progress * 100)}%` }} /></div>
-          <div className="muted tiny">{g.minutesToNext === null ? 'Fully grown 🎉' : `${fmtMinutes(g.minutesToNext)} to grow`}</div>
+          <div className="muted tiny">{g.minutesToNext === null ? 'Fully grown this week 🎉' : `${fmtMinutes(g.minutesToNext)} to grow`}</div>
         </div>
       )}
     </div>

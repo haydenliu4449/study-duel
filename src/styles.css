@@ -172,3 +172,4 @@ button:disabled { opacity: 0.5; }
 
 .tabs.wrap { flex-wrap: wrap; }
 .tabs.wrap button { flex: 1 1 auto; }
+.who { display: inline-flex; align-items: center; gap: 4px; }

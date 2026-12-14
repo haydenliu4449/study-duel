@@ -1,5 +1,5 @@
-// Growth stages for the study companion (a dog or a tree), from ALL-TIME study minutes, so it
-// keeps growing after the duel ends.
+// Growth stages for the study companion (a dog or a tree), from THIS WEEK's study minutes;
+// it starts over every Sunday (see weekMinutes in PlayerCompanion.jsx).
 export const THRESHOLD_HOURS = [0, 0.25, 1, 3, 6, 11, 18, 30];
 
 export const STAGE_NAMES = {

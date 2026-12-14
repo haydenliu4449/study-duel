@@ -19,7 +19,7 @@ export function useDuel({ withBlocks = false } = {}) {
     const blocks = withBlocksRef.current;
     const [p, s, st, b, m] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
-      // All days (a few rows per person per day): the companion grows from all-time study time.
+      // All days (a few rows per person per day): the board, the Weeks tab and the companions use them.
       supabase.from('daily_scores').select('user_id,day,minutes,blocks'),
       supabase.from('latest_status').select('*'),
       blocks

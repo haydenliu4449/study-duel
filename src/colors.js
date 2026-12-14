@@ -8,21 +8,22 @@ export const PRESETS = [
 
 const valid = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
 
-// profiles are ordered by sign-up time. Someone without a chosen color gets the next default that
-// nobody has chosen and no earlier person was given, so colors don't repeat.
+// profiles are ordered by sign-up time. Someone without a chosen color gets the default for their
+// sign-up position (so existing people keep theirs), moved on to the next free one only if
+// someone else already has it. Colors don't repeat.
 export function playerColor(profiles, id) {
   const p = profiles.find((x) => x.id === id);
   if (valid(p?.color)) return p.color;
   const used = new Set(profiles.filter((x) => valid(x.color)).map((x) => x.color.toLowerCase()));
-  let fallback = DEFAULT_COLORS[0];
-  for (const x of profiles) {
-    if (valid(x.color)) continue;
-    const c = DEFAULT_COLORS.find((d) => !used.has(d)) || DEFAULT_COLORS[used.size % DEFAULT_COLORS.length];
+  let result = DEFAULT_COLORS[0];
+  profiles.forEach((x, i) => {
+    if (valid(x.color)) return;
+    let c = DEFAULT_COLORS[i % DEFAULT_COLORS.length];
+    for (let k = 1; used.has(c) && k <= DEFAULT_COLORS.length; k++) c = DEFAULT_COLORS[(i + k) % DEFAULT_COLORS.length];
     used.add(c);
-    if (x.id === id) return c;
-    fallback = c;
-  }
-  return fallback;
+    if (x.id === id) result = c;
+  });
+  return result;
 }
 
 // Dark or light text, whichever reads better on the color.
