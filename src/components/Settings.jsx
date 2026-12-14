@@ -38,7 +38,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
   return (
     <div className="card settings">
       <h3 style={{ marginTop: 0 }}>Your color</h3>
-      <p className="muted small">Shown on both of your devices: your scoreboard card, chart bars, history and timer.</p>
+      <p className="muted small">Everyone sees it: your card, chart bars, history and your timer.</p>
       <div className="swatches">
         {PRESETS.map((c) => (
           <button key={c} aria-label={c} className={`swatch ${c.toLowerCase() === current.toLowerCase() ? 'on' : ''}`}
@@ -53,7 +53,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
       </div>
       {colorErr && <p className="note">{colorErr}</p>}
       <h3>Your companion</h3>
-      <p className="muted small">Grows with all of your study time (it keeps growing after the duel). Both of you see it on the scoreboard.</p>
+      <p className="muted small">Grows with all of your study time, week after week. Everyone sees it on the board.</p>
       <div className="companion-pick">
         {Object.entries(COMPANIONS).map(([k, label]) => (
           <button key={k} className={myCompanion === k ? 'on' : ''} onClick={() => saveProfile({ companion: k })}>
@@ -88,7 +88,7 @@ export default function Settings({ settings, setSettings, timerIdle, duel, userI
         <li>Only focus time counts: one minute per minute the server receives from your running timer.</li>
         <li>If you lose internet, keep going: minutes are saved on the device and sync when you’re back (up to 3 h late, marked “synced late”).</li>
         <li>A focus block counts only if it earns at least 10 minutes. Days are Pacific time.</li>
-        <li>Nothing can be edited or deleted after the fact, and both of you can see every block.</li>
+        <li>Nothing can be edited or deleted after the fact, and everyone can see every block.</li>
         <li>Keep the app open on screen during focus; a phone stops it in the background.</li>
       </ul>
       <button onClick={() => supabase.auth.signOut()}>Sign out</button>

@@ -21,7 +21,7 @@ export default function Auth() {
 
   return (
     <div className="card auth">
-      <h1>Study Duel</h1>
+      <h1>Study Tracker</h1>
       <p className="muted">Sign in on every device you study on.</p>
       <form onSubmit={submit}>
         <input type="email" placeholder="Email" autoComplete="email" value={email}

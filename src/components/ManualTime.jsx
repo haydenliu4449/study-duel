@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { supabase } from '../supabase.js';
 import { fmtMinutes } from '../timer.js';
 import { playerColor } from '../colors.js';
-import { todayPacific, daysOfCompetition } from '../useDuel.js';
+import { todayPacific } from '../useDuel.js';
+import { addDays } from '../weeks.js';
 
 const fmtDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -41,7 +42,7 @@ export function PendingForMe({ duel, me }) {
 // History tab: request form + every request with its status.
 export default function ManualTime({ duel, me }) {
   const today = todayPacific();
-  const days = daysOfCompetition().filter((d) => d <= today);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)); // the last two weeks
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(days.at(-1) || today);
   const [h, setH] = useState(0);
@@ -50,7 +51,8 @@ export default function ManualTime({ duel, me }) {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const name = (id) => duel.profiles.find((p) => p.id === id)?.display_name || '?';
-  const other = duel.profiles.find((p) => p.id !== me)?.display_name || 'your opponent';
+  const others = duel.profiles.filter((p) => p.id !== me);
+  const other = others.length === 1 ? others[0].display_name : 'a friend';
   const total = Number(h) * 60 + Number(m);
 
   async function submit(e) {
@@ -73,9 +75,9 @@ export default function ManualTime({ duel, me }) {
       </div>
       {open && (
         <form onSubmit={submit} className="manual-form">
-          <p className="muted small">For studying done without the app. It counts once {other} approves it.</p>
+          <p className="muted small">For studying done without the app. It counts once {other === 'a friend' ? 'anyone else' : other} approves it.</p>
           <label>Day
-            <select value={day} onChange={(e) => setDay(e.target.value)}>
+            <select value={days.includes(day) ? day : today} onChange={(e) => setDay(e.target.value)}>
               {days.map((d) => <option key={d} value={d}>{fmtDay(d)}</option>)}
             </select>
           </label>

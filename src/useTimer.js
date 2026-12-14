@@ -127,7 +127,7 @@ export function useTimer(userId, settings) {
   // Tab title shows the countdown.
   useEffect(() => {
     document.title = state.status === 'idle'
-      ? 'Study Duel'
+      ? 'Study Tracker'
       : `${state.stopwatch ? T.fmt(T.elapsed(state, now), Math.floor) : T.fmt(T.remaining(state, now))} · ${T.modeName(state)}${state.status === 'paused' ? ' (paused)' : ''}`;
   }, [state, now]);
 

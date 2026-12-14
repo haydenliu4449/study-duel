@@ -1,6 +1,6 @@
 {
-  "name": "Study Duel",
-  "short_name": "Study Duel",
+  "name": "Study Tracker",
+  "short_name": "Study Tracker",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#14161c",

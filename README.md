@@ -1,7 +1,21 @@
-# Study Duel
+# Study Tracker
 
-A two-person Pomodoro study competition. Installable web app (phone and laptop), Supabase backend,
-live scoreboard, daily winners, final results, server-side scoring and an offline buffer.
+A study tracker for a group of friends: Pomodoro timer and stopwatch, a live board of everyone's
+hours this week, a dog or tree companion that grows with your study time, and past weeks to look
+back on. Installable web app (phone, iPad, laptop), Supabase backend.
+
+It started as a two-person finals duel (Dec 5–13, 2026, see `COMPETITION` in `src/config.js`);
+from midnight Pacific after the duel's last day it switches to the weekly tracker by itself.
+
+## Adding friends
+Supabase → **Authentication → Sign In / Providers → "Allow new users to sign up" → on** (it was
+turned off for the duel). Send them the app link; they create an account and pick a name.
+Turn it off again once everyone has joined, if you like.
+
+## Weeks
+Weeks run **Sunday 00:00 → Saturday 23:59, Pacific time**. The board on the Timer tab shows the
+current week and starts from zero every Sunday; the **Weeks** tab shows any earlier week (‹ ›).
+Nothing is deleted at the reset: weeks are just views of the same data.
 
 ## Setup (about 15 minutes, once)
 
@@ -48,11 +62,10 @@ so nobody else can join the scoreboard.
   their **all-time** study hours (0, ¼, 1, 3, 6, 11, 18, 30 h), shown on the scoreboard and Results.
   It moves while that player is studying, and pops with a message when it reaches a new stage.
 - **Manual time:** History → *+ Add time* asks to add minutes to a day (with a reason). It counts
-  only once the other player approves it; until then the requester can withdraw it. The database
+  only once someone else approves it; until then the requester can withdraw it. The database
   enforces this: nobody can approve their own request, and a decision can't be changed.
-- **Daily winner:** whoever studied more on a finished (Pacific) day gets its crown 👑.
-- **Results tab:** live standings during the duel; the final result (winner, margin, days won,
-  best day, streaks) from the day after `COMPETITION.end`.
+- **During the duel only:** daily winner crowns and a Results tab with the standings; on the day
+  after it, a one-off card with the final result.
 - Keep the app **open on screen** during focus on phones and iPads; they suspend background web
   apps, and a suspended app sends nothing. On a laptop the tab may be in the background.
 

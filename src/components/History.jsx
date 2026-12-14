@@ -5,11 +5,12 @@ import { playerColor } from '../colors.js';
 export default function History({ duel, me }) {
   const [who, setWho] = useState('all');
   const name = (id) => duel.profiles.find((p) => p.id === id)?.display_name || '?';
-  const rows = duel.blocks.filter((b) => who === 'all' || (who === 'me' ? b.user_id === me : b.user_id !== me));
+  const rows = duel.blocks.filter((b) => who === 'all' || (who === 'me' ? b.user_id === me : b.user_id === who));
+  const others = duel.profiles.filter((p) => p.id !== me);
   return (
     <div className="card">
-      <div className="tabs small-tabs">
-        {[['all', 'Both'], ['me', 'Me'], ['them', 'Opponent']].map(([k, l]) => (
+      <div className="tabs small-tabs wrap">
+        {[['all', 'Everyone'], ['me', 'Me'], ...others.map((p) => [p.id, p.display_name])].map(([k, l]) => (
           <button key={k} className={who === k ? 'active' : ''} onClick={() => setWho(k)}>{l}</button>
         ))}
       </div>

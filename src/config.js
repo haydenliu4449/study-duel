@@ -4,7 +4,10 @@
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://rvlvsznjayppuinotfsk.supabase.co';
 export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_UxME5sXN_J0Z2HoC3vTXoA_iRPJVUrk';
 
-// Competition window, inclusive, in Pacific time (the scoring view uses Pacific days too).
+export const APP_NAME = 'Study Tracker';
+
+// The finals duel, inclusive, in Pacific time. From the day after `end` the app is a weekly
+// study tracker for any number of friends (weeks run Sunday–Saturday, Pacific).
 export const COMPETITION = {
   start: '2026-12-05',
   end: '2026-12-13',

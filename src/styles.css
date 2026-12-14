@@ -160,3 +160,15 @@ button:disabled { opacity: 0.5; }
 .companion-pick { display: flex; gap: 10px; margin: 8px 0; }
 .companion-pick button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; }
 .companion-pick button.on { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus) inset; }
+
+/* tracker */
+.players.many { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.week-nav button { font-size: 1.3rem; padding: 4px 16px; }
+.week-title { font-weight: 700; font-size: 1.15rem; }
+.stats.people th, .stats.people td { font-size: 0.88rem; white-space: nowrap; }
+.duel-final { text-align: center; border-color: var(--warn); }
+.duel-final .trophy { font-size: 2rem; }
+
+.tabs.wrap { flex-wrap: wrap; }
+.tabs.wrap button { flex: 1 1 auto; }
